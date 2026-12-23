@@ -1,0 +1,217 @@
+.dealerAdmin {
+  margin-top: 20px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.dealerAdmin fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.dealerAdmin .daHeader,
+.dealerAdmin .daHeader [role="group"],
+.dealerAdmin .daLine,
+.dealerAdmin .daFilters,
+.dealerAdmin .daActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dealerAdmin .daHeader,
+.dealerAdmin .daLine {
+  justify-content: space-between;
+}
+.dealerAdmin .daHeader {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.dealerAdmin .daHeader [role="group"] {
+  gap: 4px;
+  padding: 4px;
+  background: var(--soft);
+  border-radius: 12px;
+}
+.dealerAdmin .daHeader button {
+  min-height: 36px;
+  color: var(--muted);
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 9px;
+}
+.dealerAdmin .daHeader button:hover,
+.dealerAdmin .daHeader button[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--active);
+  box-shadow: 0 1px 5px #1111;
+}
+.dealerAdmin .daHeader .daRefresh {
+  padding: 8px;
+}
+.dealerAdmin svg {
+  width: 17px;
+  height: 17px;
+}
+.dealerAdmin .daActions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dealerAdmin .btn {
+  padding: 0 16px;
+  height: 39px;
+  font-size: 14px;
+}
+.dealerAdmin .daFilters {
+  flex-wrap: wrap;
+  margin: 18px 0 10px;
+}
+.dealerAdmin input,
+.dealerAdmin select {
+  padding-block: 10px;
+  font-size: 14px;
+}
+.dealerAdmin .daFilters input {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+.dealerAdmin .daFilters select {
+  flex: 0 1 auto;
+}
+.dealerAdmin .daCompany {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 18px;
+  margin-top: 12px;
+}
+.dealerAdmin .daCompany strong {
+  font-size: 17px;
+  letter-spacing: -0.035em;
+}
+.dealerAdmin .daBadge {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: bold;
+  background: var(--soft);
+  border-radius: 18px;
+  padding: 5px 10px;
+  flex-shrink: 0;
+}
+.dealerAdmin .daBadge[data-status="pending"] {
+  color: var(--active);
+  background: var(--hover);
+}
+.dealerAdmin .daBadge[data-status="approved"] {
+  color: var(--green);
+}
+.dealerAdmin .daContact {
+  margin: 12px 0;
+}
+.dealerAdmin .daPrompt,
+.dealerAdmin .daImport {
+  padding: 16px;
+  background: var(--soft);
+  border-radius: 12px;
+}
+.dealerAdmin .daPrompt small,
+.dealerAdmin .daImport small {
+  margin-top: 9px;
+}
+.dealerAdmin .daPrompt .daActions {
+  margin-top: 12px;
+}
+.dealerAdmin .daPrompt input {
+  display: block;
+  margin-top: 6px;
+  width: 200px;
+}
+.dealerAdmin .daPrompt label {
+  font-weight: bold;
+}
+.dealerAdmin .daProduct {
+  border-bottom: 1px solid var(--line);
+  padding: 15px 0;
+}
+.dealerAdmin .daProduct:last-of-type {
+  margin-bottom: 14px;
+}
+.dealerAdmin .daProduct .daPrompt {
+  margin-top: 12px;
+}
+.dealerAdmin .daAmount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.dealerAdmin .daAmount b {
+  display: block;
+}
+.dealerAdmin .daAmount button {
+  min-height: 32px;
+}
+.dealerAdmin .daPreview {
+  overflow: auto;
+  max-height: 40vh;
+  margin-bottom: 15px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.dealerAdmin .daPreview .daLine {
+  padding: 12px 14px;
+}
+.dealerAdmin .daPreview .daLine + .daLine {
+  border-top: 1px solid var(--line);
+}
+.dealerAdmin .daPreview .daAmount small {
+  text-decoration: line-through;
+}
+.dealerAdmin .daPreview .daAmount b {
+  color: var(--green);
+}
+.dealerAdmin [role="status"]:not(:empty),
+.dealerAdmin [role="alert"] {
+  font-weight: 700;
+  color: var(--green);
+  margin: 14px 0;
+}
+.dealerAdmin [role="alert"] {
+  color: var(--active);
+}
+.dealerAdmin .daEmpty {
+  padding: 26px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+}
+@media (max-width: 560px) {
+  .dealerAdmin .daHeader button {
+    font-size: 13px;
+    padding: 5px 8px;
+  }
+  .dealerAdmin .daHeader {
+    gap: 4px;
+  }
+  .dealerAdmin .daCompany,
+  .dealerAdmin .daPrompt,
+  .dealerAdmin .daImport {
+    padding: 12px;
+  }
+  .dealerAdmin .daFilters input,
+  .dealerAdmin .daFilters select {
+    width: 100%;
+  }
+  .dealerAdmin .btn {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .dealerAdmin .daAmount {
+    font-size: 13px;
+  }
+  .dealerAdmin .daLine {
+    align-items: flex-start;
+  }
+  .dealerAdmin .daAmount button {
+    min-height: 37px;
+  }
+}

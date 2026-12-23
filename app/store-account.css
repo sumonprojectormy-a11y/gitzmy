@@ -1,0 +1,100 @@
+.storeAccount {
+  display: grid;
+  gap: 15px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.storeAccount .accountChoice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--soft);
+  border-radius: 14px;
+  gap: 4px;
+  padding: 4px;
+}
+.storeAccount .accountChoice button {
+  color: var(--muted);
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+.storeAccount .accountChoice button[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--active);
+  box-shadow: 0 1px 6px #08090c18;
+}
+.storeAccount fieldset {
+  display: grid;
+  gap: 14px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.storeAccount label,
+.storeAccount .accountSecret {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.storeAccount input {
+  width: 100%;
+  height: 45px;
+  font-weight: 400;
+  font-size: 16px;
+}
+.storeAccount .accountSecret div {
+  position: relative;
+}
+.storeAccount .accountSecret input {
+  padding-right: 46px;
+}
+.storeAccount .accountSecret button {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  width: 43px;
+  border-radius: 9px;
+  color: var(--muted);
+}
+.storeAccount .accountSecret button:hover {
+  color: var(--active);
+}
+.storeAccount .accountSecret svg {
+  width: 19px;
+  height: 19px;
+}
+.storeAccount .btn {
+  margin-top: 4px;
+}
+.storeAccount [role="alert"] {
+  font-size: 14px;
+  color: var(--active);
+}
+.storeAccount .accountIdentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.storeAccount .accountIdentity > svg {
+  width: 39px;
+  height: 39px;
+  background: var(--hover);
+  color: var(--active);
+  border-radius: 50%;
+  padding: 9px;
+}
+.storeAccount .accountIdentity button {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--active);
+  font-size: 14px;
+  min-height: 36px;
+  font-weight: 700;
+}
+.storeAccount .accountIdentity button svg {
+  width: 16px;
+  height: 16px;
+}

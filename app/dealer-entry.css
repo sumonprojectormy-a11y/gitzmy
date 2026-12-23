@@ -1,0 +1,116 @@
+.tradeCard .dealerAuth {
+  container-type: inline-size;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+.dealerAuth .dealerAuthHeading,
+.dealerAuth .dealerAuthSwitch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dealerAuth .tradeMark {
+  flex-shrink: 0;
+  margin: 0;
+  height: 43px;
+  width: 43px;
+  border-radius: 13px;
+}
+.dealerAuth .tradeMark svg {
+  width: 23px;
+  height: 23px;
+}
+.dealerAuth h2:focus {
+  outline: none;
+}
+.tradeCard .dealerAuth p {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.dealerAuth fieldset,
+.dealerAuth .dealerField,
+.dealerAuth .dealerAuthPair {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.dealerAuth .dealerField {
+  gap: 5px;
+}
+.dealerAuth label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.dealerAuth input {
+  width: 100%;
+  height: 45px;
+  font-size: 16px;
+  padding: 10px 13px;
+}
+.dealerAuth input[aria-invalid="true"] {
+  border-color: var(--active);
+}
+.dealerAuth .dealerSecret {
+  position: relative;
+}
+.dealerAuth .dealerSecret input {
+  padding-right: 48px;
+}
+.dealerAuth .dealerSecret button {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  width: 44px;
+  height: calc(100% - 2px);
+  color: var(--muted);
+  border-radius: 9px;
+}
+.dealerAuth .dealerSecret button:hover {
+  color: var(--active);
+}
+.dealerAuth .dealerSecret svg {
+  width: 19px;
+  height: 19px;
+}
+.dealerAuth .dealerAuthSwitch {
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.dealerAuth .dealerAuthSwitch button {
+  min-height: 30px;
+  text-align: left;
+}
+.dealerAuth .dealerAuthHelp {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 400;
+}
+.dealerAuth .dealerAuthHelp:hover {
+  color: var(--active);
+}
+@container (min-width: 385px) {
+  .dealerAuth .dealerAuthPair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@media (min-width: 930px) {
+  .tradeAccess:has(.dealerAuth[data-mode="register"]) {
+    grid-template-columns: 0.93fr 1.07fr;
+  }
+  .tradeCard:has(.dealerAuth[data-mode="register"]) {
+    padding: clamp(26px, 2.7vw, 42px) clamp(30px, 3.3vw, 48px);
+  }
+}
+.tradeAccess:has(.dealerAuth[data-mode="register"]) .tradeScene {
+  background-position: 31% center;
+}

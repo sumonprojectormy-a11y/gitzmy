@@ -1,0 +1,3338 @@
+"use client";
+import {
+  useState as state,
+  useEffect,
+  useRef,
+  useMemo,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import {
+  Search,
+  ClipboardList,
+  Laptop,
+  Layers3,
+  BadgeHelp,
+  Heart,
+  ShoppingCart,
+  UserRound,
+  ChevronDown,
+  ChevronRight,
+  ChevronLeft,
+  Sun,
+  Moon,
+  Globe,
+  LayoutGrid,
+  Truck,
+  Tag,
+  X,
+  Menu,
+  Plus,
+  Minus,
+  Trash2,
+  ShoppingBag,
+  Check,
+  SlidersHorizontal,
+  Pause,
+  Play,
+  MessageCircle,
+  Scale,
+  Bell,
+  ChevronUp,
+  Expand,
+  Printer,
+  Package,
+  Building2,
+  Star,
+  Headphones,
+  Monitor,
+  Settings2,
+  FileText,
+  Flame,
+  BriefcaseBusiness,
+  ArrowUpDown,
+  Eye,
+  Projector,
+} from "lucide-react";
+import {
+  reference,
+  illustration,
+  cats,
+  catUrl,
+  parseSpecs,
+  productUrl,
+  slides,
+  image as productImage,
+  money,
+  whatsapp,
+  shipping,
+  type Product,
+  type Order,
+  type Line,
+} from "@/lib/catalog";
+import { post } from "@/lib/api";
+import guides from "@/lib/guides.json";
+import words from "@/lib/translations.json";
+import {
+  mix,
+  departments,
+  sets,
+  priorityBrands,
+  wordmarkWidths,
+  isMatch,
+  searchIndex,
+  normal,
+} from "@/lib/merchandising";
+import Admin from "./admin";
+import StoreAccount from "./store-account";
+import DealerPortal from "./dealer-portal";
+import { brandPath, duvixPath, panelSize } from "@/lib/duvix";
+
+import {
+  Shortcuts,
+  SetupShop,
+  QuoteTools,
+  ranges,
+  budgetLabel,
+} from "./discovery";
+import { ProjectorFinder, type Projection } from "./projection";
+import { projectorMatches } from "@/lib/projectors";
+
+type Alert = { id: string; stock: number; price: number };
+type Account = {
+  name?: string;
+  email?: string;
+  admin?: boolean;
+  orders?: Order[];
+  pub?: any[];
+};
+const modes = ["English", "Bahasa Malaysia", "简体中文"];
+const save = (key: string, val: any) =>
+  localStorage.setItem("gitz." + key, JSON.stringify(val));
+function read(key: string) {
+  try {
+    return JSON.parse(localStorage.getItem("gitz." + key) || "[]");
+  } catch {
+    return [];
+  }
+}
+function Logo({
+  premium = false,
+  brandOnly = false,
+}: {
+  premium?: boolean;
+  brandOnly?: boolean;
+}) {
+  return (
+    <span
+      className={
+        brandOnly ? "logo brandOnly" : premium ? "logo embossed" : "logo"
+      }
+      role="img"
+      aria-label={brandOnly ? "GITZ" : "GITZ.my"}
+    >
+      <span className="wordmark">
+        <img
+          alt=""
+          width={2048}
+          height={682}
+          loading={premium ? "lazy" : "eager"}
+          src={premium ? "/brands/gitz-premium.webp" : "/brands/gitz.webp"}
+        />
+      </span>
+      {/* The lowercase suffix shares the Z baseline and scales with the artwork. */}
+      {!brandOnly && (
+        <svg
+          className="domain"
+          viewBox="0 0 650 280"
+          fill="currentColor"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <g transform="translate(30 0) skewX(-8)">
+            <circle cx="36" cy="170" r="35" />
+            <path d="M96 204V6h60v25C168 11 189 1 214 1c26 0 45 11 56 33C285 12 307 1 334 1c41 0 65 26 65 72v131h-63V88c0-21-9-32-27-32-19 0-30 14-30 35v113h-63V88c0-21-9-32-26-32-19 0-31 14-31 35v113Z" />
+            <path d="M411 6h67l38 126L553 6h66l-79 207c-18 47-42 66-87 66h-30v-51h23c20 0 28-5 34-20l2-6Z" />
+          </g>
+        </svg>
+      )}
+    </span>
+  );
+}
+export default function Store({ all, path }: { all: Product[]; path: string }) {
+  const [lang, setLang] = state(0),
+    [dark, theme] = state(false),
+    [pop, popup] = state(""),
+    [panel, show] = state(""),
+    [route, setRoute] = state(path),
+    [query, search] = state(""),
+    [cart, setCart] = state<Line[]>([]),
+    [wish, setWish] = state<string[]>([]),
+    [compare, comparing] = state<string[]>([]),
+    [recent, seen] = state<string[]>([]),
+    [alerts, setAlerts] = state<Alert[]>([]),
+    [account, auth] = state<Account>({}),
+    [ready, started] = state(false);
+  const [slide, move] = state(0),
+    [paused, pause] = state(false),
+    [over, hover] = state(false),
+    [scrolled, up] = state(false),
+    [notice, say] = state(""),
+    [option, selectOption] = state(""),
+    [qty, quantity] = state(1),
+    [selected, choose] = state(""),
+    [guide, article] = state(0),
+    [busy, sending] = state(false),
+    [error, fail] = state(""),
+    [result, receipt] = state<Order | null>(null);
+  const [price, cap] = state(""),
+    [sort, order] = state("default"),
+    [brand, filterBrand] = state(""),
+    [stock, available] = state(false),
+    [expanded, expand] = state(false),
+    [pickup, collect] = state(false),
+    [postal, postcode] = state(""),
+    [spec, filterSpec] = state(""),
+    [featured, feature] = state(0),
+    [shelfPage, changeShelf] = state(0),
+    [subcat, department] = state(""),
+    [pages, more] = state(1),
+    [pageSize, setPageSize] = state(20),
+    [preview, setPreview] = state<Product | null>(null),
+    [quickOption, chooseQuick] = state(""),
+    [projection, setProjection] = state<Projection | null>(null),
+    [range, chooseRange] = state(0),
+    [differences, onlyDifferences] = state(false),
+    [minimum, from] = state(""),
+    [brandSearch, brandQuery] = state(""),
+    [quotation, setQuotation] = state<Line[]>([]),
+    [preferences, wants] = state<string[]>([]);
+  const searchBox = useRef<HTMLInputElement>(null),
+    nav = useRef<HTMLElement>(null),
+    modal = useRef<HTMLDialogElement>(null),
+    timer = useRef<any>(null);
+  const tr = (en: string, ms: string, zh: string) => [en, ms, zh][lang];
+  const loc = (s: string) =>
+    lang ? (words as Record<string, string[]>)[s]?.[lang - 1] || s : s;
+  const image = (name: string) =>
+    productImage(
+      dark && /^duvix-ifp-(65|75|86)$/.test(name) ? name + "-dark" : name,
+    );
+  const duvixLogo = (
+    <img
+      className="duvixMark"
+      alt="DUVIX"
+      width={wordmarkWidths.DUVIX}
+      src={dark ? "/brands/duvix-dark.png" : "/brands/duvix.png"}
+    />
+  );
+  const panelsInStore = useMemo(() => all.filter((v) => panelSize(v)), [all]);
+  const panelNotice = tr(
+    "DUVIX lists these as proposed configurations. Ask for a quote to confirm specifications, mounting, price and availability.",
+    "Konfigurasi ini ialah cadangan DUVIX. Minta sebut harga untuk mengesahkan spesifikasi, pemasangan, harga dan ketersediaan.",
+    "以下为 DUVIX 拟议配置。请询价确认规格、安装方式、价格及供货情况。",
+  );
+  const panelCaption = tr(
+    "DUVIX concept image. Confirm the stand and accessories with your quote.",
+    "Imej konsep DUVIX. Sahkan kaki paparan dan aksesori dalam sebut harga.",
+    "DUVIX 概念图。请在询价时确认支架及配件。",
+  );
+  const panelTitle = tr(
+    "Interactive flat panels",
+    "Panel rata interaktif",
+    "交互式平板",
+  );
+  const compareSizes = tr("Compare sizes", "Bandingkan saiz", "比较尺寸");
+  const catalogue = useMemo(() => new Map(all.map((x) => [x.id, x])), [all]);
+  const find = (id: string) => catalogue.get(id)!;
+  const index = useMemo(
+    () =>
+      new Map(
+        all.map((p) => [
+          p.id,
+          searchIndex(p) +
+            (lang ? normal(loc(p.name) + loc(p.description)) : ""),
+        ]),
+      ),
+    [all, lang],
+  );
+  const searchFor = (v: Product, q: string) => isMatch(v, q, index.get(v.id)!);
+  const unknownPrice = tr("Price on request", "Minta harga", "价格请咨询");
+  const indicative = tr("Guide price", "Harga panduan", "参考价");
+  const rate = (v: Product) => (v.price ? money(v.price) : unknownPrice);
+  const listTitle = tr("Quote list", "Senarai sebut harga", "报价清单");
+  const listAdd = tr("Add to quote", "Tambah ke sebut harga", "加入报价单");
+  const budgetTitle = tr("Shop by budget", "Ikut bajet", "按预算选购"),
+    setupTitle = tr("Shop the setup", "Pilihan set", "场景选购"),
+    projectorTitle = tr("Projector finder", "Cari projektor", "选购投影仪"),
+    quickTitle = tr("Quick view", "Lihat pantas", "快速查看");
+  const limit = pageSize * pages;
+  useEffect(() => {
+    // In a three-column grid 21 results finish the seventh row.
+    const three = matchMedia("(760px < width <= 985px)");
+    const sync = () => setPageSize(three.matches ? 21 : 20);
+    sync();
+    three.addEventListener("change", sync);
+    return () => three.removeEventListener("change", sync);
+  }, []);
+  function peek(v: Product) {
+    setPreview(v);
+    chooseQuick(v.options.split("|")[0]);
+    open("quick");
+  }
+  function addSet(items: Product[]) {
+    const updated = [...quotation];
+    for (const v of items) {
+      const option = v.options.split("|")[0];
+      if (!updated.some((l) => l.id === v.id && l.option === option))
+        updated.push({ id: v.id, qty: 1, option });
+    }
+    if (updated.length > 100) {
+      toast(tr("Limit of 100 items", "Had 100 item", "最多100项"));
+      return;
+    }
+    setQuotation(updated);
+    open("quotes");
+  }
+  const laptopTitle = tr("Laptop finder", "Cari komputer riba", "选购笔记本");
+  function toast(s: string) {
+    say(s);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => say(""), 2800);
+  }
+  function open(name = "") {
+    if (name === "brands") brandQuery("");
+    if (name !== "Quotation") choose("");
+    fail("");
+    popup("");
+    show(name);
+    if (modal.current) modal.current.scrollTop = 0;
+  }
+  function toggled(name: string) {
+    popup(pop === name ? "" : name);
+  }
+  const home = route === "/",
+    p = useMemo(
+      () =>
+        route.startsWith("/product/")
+          ? all.find((x) => productUrl(x) === route)
+          : undefined,
+      [all, route],
+    ),
+    category = cats.findIndex((_, i) => catUrl(i) === route);
+  const term = route.startsWith("/?q=")
+    ? decodeURIComponent(route.slice(4))
+    : "";
+  const selectedBrand =
+    route === duvixPath
+      ? "DUVIX"
+      : route.startsWith("/?brand=")
+        ? decodeURIComponent(route.slice(8))
+        : "";
+  const isDeals = route === "/?deals";
+  const collection = sets.find((x) => route === "/?setup=" + x.slug);
+  const budget = ranges.find((r) => route === "/?" + r.slug);
+  const added = route === "/?new";
+  function reset() {
+    more(1);
+    department("");
+    from("");
+    wants([]);
+    setProjection(null);
+    filterBrand("");
+    cap("");
+    available(false);
+    order("default");
+    filterSpec("");
+    expand(false);
+  }
+  function visit(next: string, push = true) {
+    if (push && location.pathname + location.search !== next)
+      window.history.pushState({}, "", next);
+    open();
+    reset();
+    search("");
+    quantity(1);
+    selectOption("");
+    setRoute(next);
+    pickPhoto("");
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  function go(p: Product) {
+    visit(productUrl(p));
+  }
+  function browse(i: number) {
+    visit(catUrl(i));
+  }
+  function run(q = query) {
+    if (q.trim()) {
+      visit("/?q=" + encodeURIComponent(q.trim()));
+      searchBox.current?.blur();
+    }
+  }
+  const suggestions = useMemo(
+    () =>
+      query
+        ? all.filter((x) => searchFor(x, query)).slice(0, 5)
+        : all.slice(0, 4),
+    [query, index],
+  );
+  function enqueue(v: Product, n = 1, variant = v.options.split("|")[0]) {
+    const line = quotation.find((l) => l.id === v.id && l.option === variant);
+    if (!line && quotation.length >= 100) {
+      toast(tr("Limit of 100 items", "Had 100 item", "最多100项"));
+      return;
+    }
+    setQuotation(
+      line
+        ? quotation.map((l) =>
+            l === line ? { ...l, qty: Math.min(999, l.qty + n) } : l,
+          )
+        : [...quotation, { id: v.id, option: variant, qty: n }],
+    );
+    open("quotes");
+  }
+  function updateQty(i: number, n: number) {
+    setQuotation(
+      quotation.flatMap((l, j) =>
+        i !== j ? [l] : n ? [{ ...l, qty: n }] : [],
+      ),
+    );
+  }
+  function step(n: number) {
+    move((n + slides.length) % slides.length);
+    pause(true);
+  }
+  useEffect(() => {
+    theme(document.documentElement.dataset.theme === "dark");
+    changeLanguage(Number(localStorage.getItem("gitz.lang") || 0));
+    setQuotation(read("quotation").filter((l: Line) => find(l.id)));
+    setCart(read("cart").filter((l: Line) => find(l.id)));
+    setWish(read("guest.wish"));
+    setAlerts(read("guest.alerts"));
+    seen(read("recent"));
+    comparing(read("compare").filter(find));
+    if (location.search) visit(location.pathname + location.search, false);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) pause(true);
+    const closeOutside = (e: Event) => {
+      if (!nav.current?.contains(e.target as Node)) popup("");
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") popup("");
+      if (
+        e.key === "/" &&
+        !["INPUT", "SELECT", "TEXTAREA"].includes(
+          (e.target as HTMLElement)?.tagName,
+        ) &&
+        !modal.current?.open
+      ) {
+        e.preventDefault();
+        searchBox.current?.focus();
+      }
+    };
+    const back = () => visit(location.pathname + location.search, false);
+    const scroll = () => up(window.scrollY > 480);
+    document.addEventListener("pointerdown", closeOutside);
+    window.addEventListener("keydown", key);
+    window.addEventListener("popstate", back);
+    window.addEventListener("scroll", scroll);
+    const sessionChanged = (e: StorageEvent) => {
+      if (e.key === "gitz.account-change") location.reload();
+    };
+    const restoreAccount = (e: PageTransitionEvent) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener("storage", sessionChanged);
+    window.addEventListener("pageshow", restoreAccount);
+    const request = new AbortController();
+    fetch("/api/store", { cache: "no-store", signal: request.signal })
+      .then((r) => r.json())
+      .then((a: any) => {
+        auth(a);
+        if (a.email) {
+          const nextWish = a.profile?.wish ?? [];
+          const nextAlerts = a.profile?.alerts ?? [];
+          storedProfile.current = JSON.stringify({
+            wish: nextWish,
+            alerts: nextAlerts,
+          });
+          setWish(nextWish);
+          setAlerts(nextAlerts);
+        }
+        if (sessionStorage.getItem("gitz.show-account")) {
+          sessionStorage.removeItem("gitz.show-account");
+          if (a.email) open("account");
+        }
+      })
+      .catch(() => {
+        if (!request.signal.aborted)
+          toast(
+            tr(
+              "Account service unavailable",
+              "Perkhidmatan akaun tidak tersedia",
+              "账户服务暂时不可用",
+            ),
+          );
+      })
+      .finally(() => {
+        if (!request.signal.aborted) started(true);
+      });
+    return () => {
+      request.abort();
+      window.removeEventListener("storage", sessionChanged);
+      window.removeEventListener("pageshow", restoreAccount);
+      document.removeEventListener("pointerdown", closeOutside);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("popstate", back);
+      window.removeEventListener("scroll", scroll);
+    };
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    save("quotation", quotation);
+    save("cart", cart);
+    save("compare", compare);
+  }, [cart, compare, quotation, ready]);
+  const storedProfile = useRef("");
+  useEffect(() => {
+    if (!ready) return;
+    if (!account.email) {
+      save("guest.wish", wish);
+      save("guest.alerts", alerts);
+      return;
+    }
+    const snapshot = JSON.stringify({ wish, alerts });
+    if (storedProfile.current === snapshot) return;
+    const id = setTimeout(() => {
+      post({ action: "profile", data: { wish, alerts } })
+        .then(() => {
+          storedProfile.current = snapshot;
+        })
+        .catch(() =>
+          toast(
+            tr(
+              "Could not save your changes.",
+              "Perubahan anda gagal disimpan.",
+              "无法保存更改。",
+            ),
+          ),
+        );
+    }, 400);
+    return () => clearTimeout(id);
+  }, [wish, alerts, ready, account.email]);
+  useEffect(() => {
+    if (!p) return;
+    const rec = [
+      p.id,
+      ...read("recent").filter((id: string) => id !== p.id),
+    ].slice(0, 10);
+    seen(rec);
+    save("recent", rec);
+  }, [p]);
+  useEffect(() => {
+    if (!home || paused || over || pop || panel) return;
+    const id = setInterval(() => {
+      if (!document.hidden) move((i) => (i + 1) % slides.length);
+    }, 2000);
+    return () => clearInterval(id);
+  }, [home, paused, over, pop, panel]);
+  useEffect(() => {
+    if (panel) {
+      modal.current?.showModal();
+      document.body.style.overflow = "hidden";
+    } else {
+      modal.current?.close();
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [panel]);
+  function changeLanguage(i: number) {
+    setLang(i);
+    document.documentElement.lang = ["en-MY", "ms", "zh-Hans"][i];
+    localStorage.setItem("gitz.lang", String(i));
+    popup("");
+  }
+  function changeTheme() {
+    const t = dark ? "light" : "dark";
+    theme(!dark);
+    document.documentElement.dataset.theme = t;
+    localStorage.setItem("gitz.theme", t);
+  }
+  const cartTitle = tr("Shopping cart", "Troli beli-belah", "购物车"),
+    wishTitle = tr("Wishlist", "Senarai hajat", "收藏夹"),
+    addText = tr("Add to cart", "Tambah ke troli", "加入购物车"),
+    compareText = tr("Compare", "Bandingkan", "比较"),
+    priceText = tr("Price", "Harga", "价格"),
+    shopAll = tr("Shop all", "Beli semua", "浏览全部"),
+    stockText = tr("In stock", "Ada stok", "有货"),
+    sold = tr("Out of stock", "Habis stok", "缺货"),
+    quote = tr("Request a quote", "Minta sebut harga", "索取报价"),
+    next = tr("Shop now", "Beli sekarang", "立即选购"),
+    acc = tr("Account", "Akaun", "我的账户"),
+    allCats = tr("All Categories", "Semua Kategori", "所有类别"),
+    deals = tr("Deals", "Promosi", "优惠"),
+    track = tr("Track order", "Jejak pesanan", "查询订单"),
+    biz = tr("For Business", "Perniagaan", "企业采购"),
+    view = tr("View all", "Lihat semua", "查看全部");
+  const cartCount = cart.reduce((tot, l) => tot + l.qty, 0),
+    total = cart.reduce((tot, l) => tot + find(l.id).price * l.qty, 0);
+  const fee = shipping(postal, pickup);
+  const count = (id: string) =>
+    cart.reduce((t, l) => (l.id === id ? t + l.qty : t), 0);
+  function add(
+    item: Product,
+    n = 1,
+    opt = item.options.split("|")[0],
+    checkout = false,
+  ) {
+    if (n + count(item.id) > item.stock) {
+      toast(tr("Stock limit reached", "Stok terhad", "已达库存上限"));
+      return;
+    }
+    const found = cart.find((l) => l.id === item.id && l.option === opt);
+    setCart(
+      found
+        ? cart.map((l) => (l === found ? { ...l, qty: l.qty + n } : l))
+        : [...cart, { id: item.id, qty: n, option: opt }],
+    );
+    open(checkout ? "checkout" : "cart");
+  }
+  function favorite(id: string) {
+    const has = wish.includes(id);
+    setWish(has ? wish.filter((v) => v !== id) : [id, ...wish]);
+    toast(
+      has
+        ? tr("Removed from wishlist", "Dibuang daripada senarai", "已移除收藏")
+        : tr("Saved to wishlist", "Disimpan", "已收藏"),
+    );
+  }
+  function toggleCompare(id: string) {
+    if (compare.includes(id)) comparing(compare.filter((v) => v !== id));
+    else if (compare.length < 4) comparing([...compare, id]);
+    else toast("Compare up to 4 products.");
+  }
+  function watch(v: Product) {
+    setAlerts(
+      alerts.some((x) => x.id === v.id)
+        ? alerts.filter((x) => x.id !== v.id)
+        : [...alerts, { id: v.id, price: v.price, stock: v.stock }],
+    );
+  }
+
+  const brandCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const v of all) counts.set(v.brand, (counts.get(v.brand) || 0) + 1);
+    return counts;
+  }, [all]);
+  const brandList = useMemo(
+    () => Array.from(brandCounts.keys()).sort(),
+    [brandCounts],
+  );
+  const brandRail = priorityBrands.filter((b) => brandList.includes(b));
+  const label = collection
+    ? collection.title[lang]
+    : added
+      ? tr("New arrivals", "Terbaharu", "新品")
+      : budget
+        ? budgetLabel(budget, tr)
+        : category >= 0
+          ? cats[category][lang]
+          : term
+            ? "“" + term + "”"
+            : isDeals
+              ? tr("All deals", "Semua promosi", "全部优惠")
+              : selectedBrand || tr("All products", "Semua produk", "全部商品");
+  const sale = useMemo(
+    () =>
+      all
+        .filter((v) => v.price > 0 && v.price < v.was)
+        .sort((a, b) => b.was - b.price - (a.was - a.price)),
+    [all],
+  );
+  const newItems = useMemo(
+    () => all.filter((v) => v.id.startsWith("ref-")),
+    [all],
+  );
+  const activeRange = budget || ranges[range];
+  const valueItems = useMemo(
+    () =>
+      all.filter(
+        (v) =>
+          v.price >= activeRange.min &&
+          v.price < activeRange.max &&
+          !v.specs.includes("Condition:"),
+      ),
+    [all, activeRange],
+  );
+  const budgetCards = useMemo(() => {
+    if (activeRange.min !== 1) return mix(valueItems, 10);
+    // Choose a varied first shelf. Only feature models still in this price band.
+    const picks = [
+      "controller",
+      "keyboard",
+      "ssd",
+      "router",
+      "ref-143c032fca85",
+      "ref-966e6a9bba30",
+      "ref-51e9670da6db",
+      "ref-6130bfd205d7",
+      "ref-26a013c2f28f",
+      "ref-3f11750139b8",
+    ];
+    const ranked = picks
+      .map((id) => valueItems.find((v) => v.id === id))
+      .filter((v): v is Product => !!v);
+    return mix(
+      [...ranked, ...valueItems.filter((v) => !picks.includes(v.id))],
+      10,
+    );
+  }, [valueItems, activeRange]);
+  const topPicks = useMemo(
+    () => all.filter((v) => v.price >= 500 && v.stock > 0),
+    [all],
+  );
+  const shelf = [topPicks.length >= 10 ? topPicks : all, newItems, sale][
+    featured
+  ];
+  const pool = useMemo(
+    () =>
+      home || p
+        ? []
+        : collection
+          ? all.filter(collection.match)
+          : budget
+            ? valueItems
+            : added
+              ? newItems
+              : isDeals
+                ? sale
+                : all.filter(
+                    (v) =>
+                      (category < 0 || v.cat === category) &&
+                      (!selectedBrand || v.brand === selectedBrand) &&
+                      (!term || searchFor(v, term)),
+                  ),
+    [route, index, valueItems],
+  );
+  const duvixCollection =
+    selectedBrand === "DUVIX" &&
+    pool.length > 0 &&
+    pool.every((v) => panelSize(v));
+  const chosenPool = useMemo(
+    () => (subcat ? pool.filter((v) => v.cat === +subcat) : pool),
+    [pool, subcat],
+  );
+  const specFilters = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of chosenPool)
+      for (const s of p.specs.split("|")) {
+        if (s && !/^(Reference|Compatible models):/.test(s))
+          counts.set(s, (counts.get(s) || 0) + 1);
+      }
+    return Array.from(counts)
+      .filter(([_, n]) => chosenPool.length < 25 || n >= 2)
+      .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
+  }, [chosenPool]);
+  const results = useMemo(
+    () =>
+      chosenPool
+        .filter(
+          (v) =>
+            (!stock || v.stock > 0) &&
+            (!brand || v.brand === brand) &&
+            (!price || (v.price > 0 && v.price <= +price)) &&
+            (!minimum || v.price >= +minimum) &&
+            (!spec || v.specs.split("|").includes(spec)) &&
+            (!projection ||
+              projectorMatches(
+                v,
+                projection.purpose,
+                0,
+                projection.resolution,
+                projection.near,
+              )) &&
+            preferences.every((w) => v.specs.split("|").includes(w)),
+        )
+        .sort((a, b) =>
+          sort === "up"
+            ? (a.price || Infinity) - (b.price || Infinity)
+            : sort === "down"
+              ? b.price - a.price
+              : sort === "name"
+                ? a.name.localeCompare(b.name)
+                : 0,
+        ),
+    [
+      chosenPool,
+      stock,
+      brand,
+      price,
+      minimum,
+      spec,
+      sort,
+      preferences,
+      projection,
+    ],
+  );
+  useEffect(
+    () => more(1),
+    [
+      chosenPool,
+      stock,
+      brand,
+      price,
+      minimum,
+      spec,
+      sort,
+      preferences,
+      projection,
+    ],
+  );
+  const productCounts = useMemo(
+    () => cats.map((_, i) => all.filter((v) => v.cat === i).length),
+    [all],
+  );
+  const onRequest = tr("On request", "Atas permintaan", "询价");
+  const guideNotice = tr(
+    "Guide prices are estimates. Request a quote to confirm stock, pricing and warranty.",
+    "Harga panduan ialah anggaran. Minta sebut harga untuk mengesahkan stok, harga dan waranti.",
+    "参考价仅供参考，请询价确认库存、价格和保修。",
+  );
+  const hints = (v: Product) =>
+    parseSpecs(v)
+      .filter(([k]) =>
+        [
+          "Type",
+          "Display",
+          "Sensor",
+          "Screen size",
+          "Main camera",
+          "Kit",
+          "Memory",
+          "Storage",
+          "Graphics",
+          "Refresh rate",
+          "Brightness",
+          "Resolution",
+          "Panel",
+          "System",
+          "Power",
+          "Capacity",
+          "Technology",
+          "Connection",
+          "Drive bays",
+        ].includes(k),
+      )
+      .map(([k, b]) =>
+        k === "Memory" ? b + " RAM" : k === "Drive bays" ? b + "-bay" : b,
+      )
+      .filter(Boolean)
+      .slice(0, 3)
+      .join(" · ");
+  const heart = (v: Product) => (
+    <button
+      aria-label={wishTitle + " · " + v.name}
+      className={"icon fav " + (wish.includes(v.id) ? "on" : "")}
+      aria-pressed={wish.includes(v.id)}
+      onClick={() => favorite(v.id)}
+    >
+      <Heart size={20} fill={wish.includes(v.id) ? "currentColor" : "none"} />
+    </button>
+  );
+  const catTile = (c: string[], i: number) => (
+    <a
+      key={c[0]}
+      href={catUrl(i)}
+      onClick={(e) => {
+        e.preventDefault();
+        browse(i);
+      }}
+      className="catTile"
+    >
+      <img src={image(c[3])} alt="" loading="lazy" />
+      <span>{c[lang]}</span>
+      <small className="catCount">
+        {productCounts[i].toLocaleString("en-MY")}
+      </small>
+    </a>
+  );
+  function cards(list: Product[], extra = "") {
+    return (
+      <div className={"cards " + extra}>
+        {list.map((v) => (
+          <article className="card" key={v.id}>
+            {heart(v)}
+            {v.was > v.price && (
+              <span className="sale">
+                −{Math.round(((v.was - v.price) * 100) / v.was)}%
+              </span>
+            )}
+            <a
+              href={productUrl(v)}
+              onClick={(e) => {
+                e.preventDefault();
+                go(v);
+              }}
+            >
+              <div className="cardImg">
+                <img loading="lazy" src={image(v.img)} alt={v.name} />
+              </div>
+              <small>
+                {panelSize(v)
+                  ? "DVX-IFP-" +
+                    panelSize(v) +
+                    " · " +
+                    tr("Proposed", "Cadangan", "拟议配置")
+                  : reference(v)
+                    ? (v.price ? indicative : onRequest) +
+                      " · " +
+                      cats[v.cat][lang]
+                    : v.stock
+                      ? cats[v.cat][lang]
+                      : sold}
+              </small>
+              <h3 title={loc(v.name)}>{loc(v.name)}</h3>
+              {panelSize(v) && (
+                <small className="cardSpecs">
+                  {loc(
+                    parseSpecs(v).find(([k]) => k === "Suggested space")?.[1] ||
+                      "",
+                  )}
+                </small>
+              )}
+              {illustration(v) && (
+                <small className="cardSpecs">{hints(v)}</small>
+              )}
+            </a>
+            <div className="row cost">
+              <div>
+                <b>{rate(v)}</b>
+                {v.was > v.price && <s>{money(v.was)}</s>}
+              </div>
+              <button
+                className="cartPlus"
+                aria-label={
+                  reference(v)
+                    ? listAdd + " · " + v.name
+                    : v.stock
+                      ? addText
+                      : sold
+                }
+                title={reference(v) ? listAdd : undefined}
+                onClick={() =>
+                  reference(v) ? enqueue(v) : v.stock ? add(v) : go(v)
+                }
+              >
+                {reference(v) ? (
+                  <ClipboardList />
+                ) : v.stock ? (
+                  <ShoppingCart />
+                ) : (
+                  <Bell />
+                )}
+              </button>
+            </div>
+            <div className="cardTools">
+              <button
+                aria-pressed={compare.includes(v.id)}
+                className={
+                  "compareLink " + (compare.includes(v.id) ? "active" : "")
+                }
+                onClick={() => toggleCompare(v.id)}
+              >
+                {compare.includes(v.id) ? <Check /> : <Scale />}
+                {compareText}
+              </button>
+              <button
+                className="peek"
+                aria-label={quickTitle + " · " + v.name}
+                title={quickTitle}
+                onClick={() => peek(v)}
+              >
+                <Eye />
+                <span>{quickTitle}</span>
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+    );
+  }
+  const smallRow = (v: Product) => (
+    <button className="mini" key={v.id} onClick={() => go(v)}>
+      <img src={image(v.img)} alt="" />
+      <span>
+        {v.name}
+        <small>{rate(v)}</small>
+      </span>
+      <ChevronRight />
+    </button>
+  );
+  const categoriesGrid = <div className="catGrid">{cats.map(catTile)}</div>;
+  function pricing(v: Product) {
+    return (
+      <div className="pricing">
+        {reference(v) && !!v.price && <small>{indicative}</small>}
+        <b>{rate(v)}</b>
+        {v.was > v.price && <s>{money(v.was)}</s>}
+      </div>
+    );
+  }
+  const msg = (message: string) => (
+    <a
+      href={whatsapp(message)}
+      className="btn outline"
+      target="_blank"
+      rel="noreferrer"
+    >
+      <MessageCircle />
+      WhatsApp
+    </a>
+  );
+  const heading = (title: string, action: () => void, text = view) => (
+    <div className="sectionHead">
+      <h2>{title}</h2>
+      <button className="textBtn" onClick={action}>
+        {text}
+        <ChevronRight />
+      </button>
+    </div>
+  );
+  const themeButton = (
+    <button
+      className="icon theme"
+      aria-label={dark ? "Light mode" : "Dark mode"}
+      onClick={changeTheme}
+    >
+      {dark ? <Sun /> : <Moon />}
+    </button>
+  );
+  const language = (
+    <div className="relative lang">
+      <button onClick={() => toggled("lang")} className="row">
+        <Globe />
+        <b>{["EN", "BM", "中文"][lang]}</b>
+        <ChevronDown className="tiny" />
+      </button>
+      {pop === "lang" && (
+        <div className="drop">
+          {modes.map((v, i) => (
+            <button key={v} onClick={() => changeLanguage(i)}>
+              {v}
+              {lang === i && <Check />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+  const top = (
+    <header ref={nav}>
+      <div className="wrap mainNav">
+        <button
+          className="icon hamburger"
+          aria-label="Menu"
+          onClick={() => open("menu")}
+        >
+          <Menu />
+        </button>
+        <a
+          className="homeLink"
+          aria-label="GITZ.my"
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            visit("/");
+          }}
+        >
+          <Logo />
+        </a>
+        <form
+          className="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run();
+          }}
+        >
+          <button aria-label="Search" type="submit">
+            <Search />
+          </button>
+          <input
+            ref={searchBox}
+            placeholder={tr(
+              "Search products, brands and more…",
+              "Cari produk, jenama dan banyak lagi…",
+              "搜索商品、品牌和型号…",
+            )}
+            value={query}
+            onFocus={() => popup("search")}
+            onChange={(e) => {
+              search(e.target.value);
+              popup("search");
+            }}
+            aria-label="Search products"
+          />
+          {query ? (
+            <button
+              type="button"
+              aria-label="Clear"
+              onClick={() => {
+                search("");
+                searchBox.current?.focus();
+              }}
+            >
+              <X />
+            </button>
+          ) : (
+            <kbd>/</kbd>
+          )}
+          {pop === "search" && (
+            <div className="drop searchPop">
+              <div className="row between">
+                <b>
+                  {query
+                    ? tr("Suggestions", "Cadangan", "推荐")
+                    : tr("Popular products", "Produk popular", "热门商品")}
+                </b>
+                <button
+                  type="button"
+                  aria-label="Close suggestions"
+                  onClick={() => popup("")}
+                >
+                  <X />
+                </button>
+              </div>
+              {!query && (
+                <div className="pills">
+                  {["RTX 5060", "OLED", "Wi-Fi 7", "16 GB", "4K"].map((t) => (
+                    <button key={t} onClick={() => run(t)}>
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {suggestions.map((v) => (
+                <button
+                  type="button"
+                  key={v.id}
+                  className="mini"
+                  onClick={() => go(v)}
+                >
+                  <img src={image(v.img)} alt="" />
+                  <span>
+                    {v.name}
+                    <small>{rate(v)}</small>
+                  </span>
+                </button>
+              ))}
+              {!suggestions.length && (
+                <p>
+                  {tr(
+                    "No matches. Try a different model or brand.",
+                    "Cuba jenama atau model lain.",
+                    "请尝试其他型号或品牌。",
+                  )}
+                </p>
+              )}
+              {!!query && (
+                <button className="textBtn" type="submit">
+                  {view}
+                  <ChevronRight />
+                </button>
+              )}
+            </div>
+          )}
+        </form>
+        <div className="actions">
+          {language}
+          {themeButton}
+          <i />
+          <button
+            className="icon favTop"
+            aria-label={wishTitle}
+            onClick={() => open("wish")}
+          >
+            <Heart />
+            {!!wish.length && <em>{wish.length}</em>}
+          </button>
+          <button
+            className="icon acct"
+            aria-label={acc}
+            onClick={() => open("account")}
+          >
+            <UserRound />
+          </button>
+          <button
+            className="icon basket"
+            aria-label={cartTitle}
+            onClick={() => open("cart")}
+          >
+            <ShoppingCart />
+            <em>{cartCount}</em>
+          </button>
+        </div>
+      </div>
+      <div className="navLine">
+        <nav className="wrap">
+          <button
+            className="row allCat"
+            aria-expanded={pop === "categories"}
+            onClick={() => toggled("categories")}
+          >
+            <LayoutGrid />
+            {allCats}
+            <ChevronDown className="tiny" />
+          </button>
+          <i />
+          {cats.slice(0, 8).map((c, i) => (
+            <a
+              key={i}
+              className={category === i ? "active" : ""}
+              href={catUrl(i)}
+              onClick={(e) => {
+                e.preventDefault();
+                browse(i);
+              }}
+            >
+              {c[lang]}
+            </a>
+          ))}
+          <button className="row dealBtn" onClick={() => visit("/?deals")}>
+            <Tag />
+            {deals}
+          </button>
+        </nav>
+        {pop === "categories" && (
+          <div className="mega">
+            <div className="wrap">
+              {heading(allCats, () => visit("/?all"), shopAll)}
+              {categoriesGrid}
+              <div className="row menuEnd">
+                <button onClick={() => open("finder")}>
+                  <Laptop />
+                  {laptopTitle}
+                </button>
+                <button onClick={() => open("projectors")}>
+                  <Projector />
+                  {projectorTitle}
+                </button>
+                <button onClick={() => open("Quotation")}>
+                  <BriefcaseBusiness />
+                  {biz}
+                </button>
+                <button onClick={() => open("track")}>
+                  <Truck />
+                  {track}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+  const hero = (
+    <section
+      aria-label="Featured products"
+      className="hero"
+      onMouseEnter={() => hover(true)}
+      onMouseLeave={() => hover(false)}
+      onFocus={() => hover(true)}
+      onBlur={() => hover(false)}
+    >
+      {slides.map(([id, banner, make, series, title, subtitle], i) => {
+        const v = find(id);
+        return (
+          <div
+            key={id}
+            aria-hidden={i !== slide}
+            className={"slide " + banner + (i === slide ? " shown" : "")}
+          >
+            <div className="scene">
+              <img
+                src={image(banner)}
+                alt=""
+                fetchPriority={i === 0 ? "high" : "auto"}
+              />
+            </div>
+            <div className="wrap heroWrap">
+              <div className="heroCopy">
+                <div className="overline">
+                  <img
+                    className="make"
+                    src={"/brands/" + make.toLowerCase() + ".svg"}
+                    alt={make}
+                  />
+                  <i />
+                  {
+                    [
+                      tr(series, "Republic of Gamers", "玩家国度"),
+                      tr(series, "Audio tanpa wayar", "无线音频"),
+                      tr(series, "Pawagam rumah", "家庭影院"),
+                    ][i]
+                  }
+                </div>
+                <h1>{title}</h1>
+                <p>
+                  {
+                    [
+                      subtitle,
+                      tr(
+                        subtitle,
+                        "Fon kepala tanpa wayar dengan pembatalan hingar",
+                        "无线降噪耳机",
+                      ),
+                      tr(
+                        subtitle,
+                        "Projektor laser ultra jarak dekat",
+                        "超短焦激光投影",
+                      ),
+                    ][i]
+                  }
+                </p>
+                <div className="row heroAction">
+                  <button tabIndex={i === slide ? 0 : -1} onClick={() => go(v)}>
+                    {next}
+                  </button>
+                  <span>
+                    {tr("From", "Dari", "起价")} <b>{rate(v)}</b>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      <div className="wrap heroControls">
+        <div className="dots">
+          {slides.map((s, i) => (
+            <button
+              key={i}
+              aria-label={s[4]}
+              aria-pressed={slide === i}
+              onClick={() => step(i)}
+            >
+              <i />
+            </button>
+          ))}
+          <button
+            className="play"
+            aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+            onClick={() => {
+              pause(!paused);
+              hover(false);
+            }}
+          >
+            {paused ? <Play /> : <Pause />}
+          </button>
+        </div>
+        <div className="arrows">
+          <button aria-label="Previous banner" onClick={() => step(slide - 1)}>
+            <ChevronLeft />
+          </button>
+          <button aria-label="Next banner" onClick={() => step(slide + 1)}>
+            <ChevronRight />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+  const underneath = (
+    <>
+      {recent.some((id) => find(id) && id !== p?.id) && (
+        <section className="block wrap">
+          {heading(
+            tr("Recently Viewed", "Baru Dilihat", "最近浏览"),
+            () => {
+              seen([]);
+              save("recent", []);
+            },
+            tr("Clear", "Kosongkan", "清空"),
+          )}
+          {cards(
+            recent
+              .filter(find)
+              .filter((id) => id !== p?.id)
+              .map(find),
+            "recentRail",
+          )}
+        </section>
+      )}
+    </>
+  );
+  const main = (
+    <>
+      {hero}
+      <Shortcuts
+        titles={[laptopTitle, projectorTitle, budgetTitle, setupTitle]}
+        open={open}
+      />
+      <section className="block wrap cats">
+        <div className="sectionHead">
+          <h2>{tr("Shop by Category", "Beli Ikut Kategori", "按类别选购")}</h2>
+          <div className="tabs">
+            {[
+              tr("Popular", "Popular", "热门"),
+              tr("Office & mobile", "Pejabat & mobil", "办公与移动"),
+              tr("PC & networking", "PC & rangkaian", "电脑与网络"),
+            ].map((l, i) => (
+              <button
+                key={l}
+                onClick={() => changeShelf(i)}
+                aria-pressed={shelfPage === i}
+                className={shelfPage === i ? "chosen" : ""}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          <button className="textBtn" onClick={() => open("cats")}>
+            {view} ({cats.length})
+          </button>
+        </div>
+        <div className="catGrid">
+          {departments[shelfPage].map((i) => catTile(cats[i], i))}
+        </div>
+      </section>
+      <section className="block wrap featured">
+        <div className="sectionHead">
+          <h2>{tr("Featured Products", "Produk Pilihan", "精选商品")}</h2>
+          <div className="row tabs">
+            {[
+              tr("Top Picks", "Pilihan", "精选"),
+              tr("New Arrivals", "Terbaharu", "新品"),
+              deals,
+            ].map((l, i) => (
+              <button
+                key={i}
+                className={featured === i ? "chosen" : ""}
+                onClick={() => feature(i)}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          <button
+            className="textBtn"
+            onClick={() =>
+              visit(
+                featured === 2 ? "/?deals" : featured === 1 ? "/?new" : "/?all",
+              )
+            }
+          >
+            {view}
+            <ChevronRight />
+          </button>
+        </div>
+        {cards(mix(shelf, 10), "shelfRows")}
+      </section>
+      <SetupShop
+        tr={tr}
+        lang={lang}
+        title={setupTitle}
+        find={find}
+        peek={peek}
+        visit={visit}
+        addSet={addSet}
+      />
+      <section id="budget" className="wrap block">
+        <div className="sectionHead shelfHeading">
+          <h2>{budgetTitle}</h2>
+          <div className="tabs">
+            {ranges.map((r, i) => (
+              <button
+                key={r.slug}
+                className={range === i ? "chosen" : ""}
+                aria-pressed={range === i}
+                onClick={() => chooseRange(i)}
+              >
+                {budgetLabel(r, tr)}
+              </button>
+            ))}
+          </div>
+          <button
+            className="textBtn"
+            onClick={() => visit("/?" + ranges[range].slug)}
+          >
+            {view} ({valueItems.length})<ChevronRight />
+          </button>
+        </div>
+        {cards(budgetCards, "shelfRows")}
+      </section>
+      <section className="block wrap">
+        <div className="business">
+          <div>
+            <h2>
+              {tr(
+                "Technology for business",
+                "Teknologi untuk perniagaan",
+                "企业技术方案",
+              )}
+            </h2>
+            <p>
+              {tr(
+                "Plan an office upgrade, equip a classroom or build a meeting room.",
+                "Naik taraf pejabat, bilik darjah atau bilik mesyuarat anda.",
+                "为办公室、教室和会议室选择合适的设备。",
+              )}
+            </p>
+          </div>
+          <button
+            className="btn"
+            onClick={() => {
+              choose("");
+              open("Quotation");
+            }}
+          >
+            {quote}
+          </button>
+        </div>
+      </section>
+      <section className="block wrap">
+        {heading(tr("Shop by Brand", "Beli Ikut Jenama", "品牌专区"), () =>
+          open("brands"),
+        )}
+        <div
+          className="brands"
+          style={{ "--brand-count": brandRail.length } as CSSProperties}
+        >
+          {[...brandRail, ...brandRail].map((b, i) => (
+            <button
+              key={i}
+              tabIndex={i >= brandRail.length ? -1 : 0}
+              onClick={() => visit(brandPath(b))}
+            >
+              {b === "GITZ" ? (
+                <Logo brandOnly />
+              ) : b === "DUVIX" ? (
+                duvixLogo
+              ) : (
+                <img
+                  alt={b}
+                  loading="lazy"
+                  width={wordmarkWidths[b]}
+                  src={"/brands/" + b.toLowerCase().replace("-", "") + ".svg"}
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="block wrap">
+        <div className="sectionHead">
+          <h2>{tr("Buying Guides", "Panduan Membeli", "选购指南")}</h2>
+        </div>
+        <div className="guides">
+          {guides.map((g, i) => (
+            <button
+              key={i}
+              onClick={() => {
+                article(i);
+                open("guide");
+              }}
+            >
+              <img
+                loading="lazy"
+                alt=""
+                src={image(["rog", "cinema", "audio"][i])}
+              />
+              <h3>{g.title[lang]}</h3>
+            </button>
+          ))}
+        </div>
+      </section>
+      {underneath}
+    </>
+  );
+  const filters = (
+    <>
+      {category < 0 && (
+        <select
+          aria-label="Category"
+          value={subcat}
+          onChange={(e) => {
+            department(e.target.value);
+            filterBrand("");
+            filterSpec("");
+          }}
+        >
+          <option value="">{allCats}</option>
+          {cats.map(
+            (v, i) =>
+              pool.some((x) => x.cat === i) && (
+                <option key={i} value={i}>
+                  {v[lang]} ({pool.filter((x) => x.cat === i).length})
+                </option>
+              ),
+          )}
+        </select>
+      )}
+      <select
+        aria-label="Brand"
+        value={brand}
+        onChange={(e) => filterBrand(e.target.value)}
+      >
+        <option value="">{tr("All brands", "Semua jenama", "全部品牌")}</option>
+        {Array.from(new Set(chosenPool.map((v) => v.brand)))
+          .sort()
+          .map((b) => (
+            <option key={b}>{b}</option>
+          ))}
+      </select>
+      <input
+        type="number"
+        min={0}
+        aria-label="Minimum price"
+        placeholder={tr("Min price (RM)", "Harga min (RM)", "最低价 (RM)")}
+        value={minimum}
+        onChange={(e) => from(e.target.value)}
+      />
+      <input
+        aria-label="Maximum price"
+        type="number"
+        placeholder={tr("Max price (RM)", "Harga maks (RM)", "最高价 (RM)")}
+        min={1}
+        value={price}
+        onChange={(e) => cap(e.target.value)}
+      />
+      {(category >= 0 || subcat) && (
+        <select
+          aria-label="Specifications"
+          value={spec}
+          onChange={(e) => filterSpec(e.target.value)}
+        >
+          <option value="">
+            {tr("Specifications", "Spesifikasi", "规格")}
+          </option>
+          {specFilters.map(([s, n]) => (
+            <option key={s} value={s}>
+              {s.replace(":", " · ")} ({n})
+            </option>
+          ))}
+        </select>
+      )}
+      <label className="row">
+        <input
+          type="checkbox"
+          checked={stock}
+          onChange={(e) => available(e.target.checked)}
+        />
+        {stockText}
+      </label>
+      <button className="textBtn" onClick={reset}>
+        {tr("Reset", "Tetap semula", "重置")}
+      </button>
+    </>
+  );
+  const crumb = (
+    <div className="crumb">
+      <button onClick={() => visit("/")}>{tr("Home", "Utama", "首页")}</button>
+      <ChevronRight />
+      {p ? (
+        <button onClick={() => browse(p.cat)}>{cats[p.cat][lang]}</button>
+      ) : (
+        label
+      )}
+    </div>
+  );
+  const listing = (
+    <section className="wrap listing">
+      {crumb}
+      {duvixCollection ? (
+        <>
+          <div className="duvixHeading">
+            <h1>
+              {duvixLogo}
+              <span>{panelTitle}</span>
+            </h1>
+            <button className="btn outline" onClick={() => open("panelSizes")}>
+              <Scale />
+              {compareSizes}
+            </button>
+          </div>
+          <p className="duvixIntro">{panelNotice}</p>
+        </>
+      ) : (
+        <>
+          <div className="sectionHead">
+            <h1>
+              {label} <small>({results.length})</small>
+            </h1>
+            <button className="filterbtn" onClick={() => expand(!expanded)}>
+              <SlidersHorizontal />
+              {tr("Filter", "Tapis", "筛选")}
+            </button>
+            <select
+              value={sort}
+              aria-label="Sort by"
+              onChange={(e) => order(e.target.value)}
+            >
+              <option value="default">
+                {tr("Recommended", "Disyorkan", "推荐排序")}
+              </option>
+              <option value="up">{priceText} ↑</option>
+              <option value="down">{priceText} ↓</option>
+              <option value="name">A – Z</option>
+            </select>
+          </div>
+          <div className={"filters " + (expanded ? "expanded" : "")}>
+            {filters}
+          </div>
+        </>
+      )}
+      {category === 0 && (
+        <button className="textBtn openFinder" onClick={() => open("finder")}>
+          <Laptop />
+          {laptopTitle}
+        </button>
+      )}
+      {category === 4 && (
+        <>
+          <button
+            className="textBtn openFinder"
+            onClick={() => open("projectors")}
+          >
+            <Projector />
+            {projectorTitle}
+          </button>
+          {projection && (
+            <div className="pills">
+              {projection.purpose && (
+                <button
+                  onClick={() => setProjection({ ...projection, purpose: "" })}
+                >
+                  {
+                    (
+                      {
+                        cinema: tr(
+                          "Home cinema & gaming",
+                          "Pawagam dan permainan",
+                          "家庭影院与游戏",
+                        ),
+                        meeting: tr("Meetings", "Mesyuarat", "会议"),
+                        portable: tr("Portable", "Mudah alih", "便携"),
+                        classroom: tr("Teaching", "Pengajaran", "教学"),
+                      } as Record<string, string>
+                    )[projection.purpose]
+                  }
+                  <X className="tiny" />
+                </button>
+              )}
+              {projection.resolution && (
+                <button
+                  onClick={() =>
+                    setProjection({ ...projection, resolution: "" })
+                  }
+                >
+                  {projection.resolution === "hd" ? "Full HD" : "4K UHD"}
+                  <X className="tiny" />
+                </button>
+              )}
+              {projection.near && (
+                <button
+                  onClick={() => setProjection({ ...projection, near: false })}
+                >
+                  {tr("Short throw", "Jarak dekat", "短焦")}
+                  <X className="tiny" />
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+      {preferences.length > 0 && (
+        <div className="pills">
+          {preferences.map((v) => (
+            <button
+              key={v}
+              onClick={() => wants(preferences.filter((x) => x !== v))}
+            >
+              {v.replace(":", " · ")}
+              <X className="tiny" />
+            </button>
+          ))}
+        </div>
+      )}
+      {(collection || budget) && (
+        <div className="pills">
+          {cats.map(
+            (c, i) =>
+              pool.some((v) => v.cat === i) && (
+                <button
+                  key={i}
+                  aria-pressed={subcat === String(i)}
+                  onClick={() => {
+                    department(subcat === String(i) ? "" : String(i));
+                    filterBrand("");
+                    filterSpec("");
+                  }}
+                >
+                  {c[lang]}
+                </button>
+              ),
+          )}
+        </div>
+      )}
+      {results.length ? (
+        <>
+          {!duvixCollection && results.some(reference) && (
+            <small className="guideNote">
+              {results.every((v) => panelSize(v)) ? panelNotice : guideNotice}
+            </small>
+          )}
+          {cards(
+            results.slice(0, limit),
+            results.length === 3 && results.every((v) => panelSize(v))
+              ? "duvixGrid"
+              : "",
+          )}
+          {duvixCollection ? (
+            <div className="duvixMore">
+              <small>{panelCaption}</small>
+              <button className="textBtn" onClick={() => browse(21)}>
+                {tr("All displays", "Semua paparan", "全部显示屏")}
+                <ChevronRight />
+              </button>
+            </div>
+          ) : (
+            <div className="pageMore">
+              <small aria-live="polite">
+                {Math.min(results.length, limit)} / {results.length}{" "}
+                {tr("products", "produk", "款商品")}
+              </small>
+              {limit < results.length && (
+                <button
+                  className="btn outline"
+                  onClick={() => more((v) => v + 1)}
+                >
+                  {tr(
+                    "Show more products",
+                    "Lihat lebih banyak",
+                    "显示更多商品",
+                  )}
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="empty">
+          <Search />
+          <h2>
+            {tr(
+              "No matching products",
+              "Tiada produk sepadan",
+              "没有匹配的商品",
+            )}
+          </h2>
+          <button
+            className="btn"
+            onClick={() => (pool.length ? reset() : visit("/?all"))}
+          >
+            {pool.length ? "Reset filters" : shopAll}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+
+  const [photo, pickPhoto] = state("");
+  const gallery = p
+    ? [p.img, ...(p.gallery || "").split("|").filter(Boolean)]
+    : [];
+  const mainPhoto = gallery.includes(photo) ? photo : gallery[0];
+  const options = p?.options.split("|") || [];
+  const sample = tr(
+    "Store preview · Confirm prices, specifications, stock and warranty before ordering.",
+    "Pratonton kedai · Sahkan harga, spesifikasi, stok dan waranti sebelum memesan.",
+    "商店预览 · 订购前请确认价格、规格、库存和保修。",
+  );
+  const counter = (n: number, change: (n: number) => void, max: number) => (
+    <div className="counter">
+      <button
+        disabled={n <= 1}
+        onClick={() => change(n - 1)}
+        aria-label="Decrease"
+      >
+        <Minus />
+      </button>
+      {n}
+      <button
+        disabled={n >= max}
+        onClick={() => change(n + 1)}
+        aria-label="Increase"
+      >
+        <Plus />
+      </button>
+    </div>
+  );
+  const detail = p && (
+    <section className="wrap">
+      {crumb}
+      <div className="detail">
+        <div className="photoColumn">
+          <button
+            className={panelSize(p) ? "gallery duvixGallery" : "gallery"}
+            onClick={() => open("zoom")}
+          >
+            <img src={image(mainPhoto)} alt={p.name} />
+            <Expand />
+          </button>
+          {p.img.startsWith("duvix-ifp-") && (
+            <small className="imageCaption">{panelCaption}</small>
+          )}
+          {illustration(p) && (
+            <small className="imageCaption">
+              {tr(
+                "Illustration for this product type. Model and finish may vary.",
+                "Ilustrasi jenis produk. Model dan kemasan mungkin berbeza.",
+                "此图为品类示意图，实际型号及外观可能不同。",
+              )}
+            </small>
+          )}
+          {gallery.length > 1 && (
+            <div className="thumbs">
+              {gallery.map((v, i) => (
+                <button
+                  key={i}
+                  aria-label={p.name + " " + (i + 1)}
+                  className={mainPhoto === v ? "current" : ""}
+                  onClick={() => pickPhoto(v)}
+                >
+                  <img src={image(v)} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="details">
+          <div className="row between">
+            <button
+              className="textBtn"
+              onClick={() => visit(brandPath(p.brand))}
+            >
+              {p.brand === "DUVIX" ? duvixLogo : p.brand}
+            </button>
+            {heart(p)}
+          </div>
+          <h1>{loc(p.name)}</h1>
+          {pricing(p)}
+          {!!p.description && <p>{loc(p.description)}</p>}
+          {panelSize(p) && (
+            <div className="options duvixSizes">
+              {panelsInStore.map((v) => (
+                <a
+                  href={productUrl(v)}
+                  key={v.id}
+                  aria-current={v.id === p.id ? "page" : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (v.id !== p.id) go(v);
+                  }}
+                >
+                  {panelSize(v)}″
+                </a>
+              ))}
+              <button className="textBtn" onClick={() => open("panelSizes")}>
+                <Scale />
+                {compareSizes}
+              </button>
+            </div>
+          )}
+          {reference(p) ? (
+            <>
+              <small className="guideNote">
+                {panelSize(p)
+                  ? panelNotice
+                  : p.price
+                    ? guideNotice
+                    : tr(
+                        "Request a quote to confirm stock, pricing and warranty.",
+                        "Minta sebut harga untuk mengesahkan stok, harga dan waranti.",
+                        "请询价确认库存、价格和保修。",
+                      )}
+              </small>
+              <div className="row buy">
+                {counter(qty, quantity, 999)}
+                <button
+                  className="btn grow"
+                  onClick={() => enqueue(p, qty, option || options[0])}
+                >
+                  <ClipboardList />
+                  {listAdd}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="stockRow">
+              <b className={p.stock ? "available" : ""}>
+                {p.stock ? stockText : sold}
+              </b>{" "}
+              • {loc(p.warranty)} {tr("warranty", "waranti", "保修")}
+            </div>
+          )}
+          {p.options && (
+            <div className="row options">
+              {options.map((v) => (
+                <button
+                  key={v}
+                  className={(option || options[0]) === v ? "chosen" : ""}
+                  onClick={() => selectOption(v)}
+                >
+                  {loc(v)}
+                </button>
+              ))}
+            </div>
+          )}
+          {!!p.stock && (
+            <div className="row buy">
+              {counter(qty, quantity, p.stock - count(p.id))}
+              <button
+                className="btn grow"
+                onClick={() => add(p, qty, option || options[0])}
+              >
+                <ShoppingCart />
+                {addText}
+              </button>
+            </div>
+          )}
+          <div className="row buy">
+            <button
+              className="btn grow outline"
+              onClick={() => {
+                choose(p.id);
+                open("Quotation");
+              }}
+            >
+              {quote}
+            </button>
+            {msg(
+              (panelSize(p)
+                ? "Hi GITZ.my, please quote " +
+                  qty +
+                  " × DVX-IFP-" +
+                  panelSize(p) +
+                  " and confirm the specifications and mounting options for "
+                : "Hi GITZ.my, please confirm price and stock for ") +
+                p.name +
+                " " +
+                (option || options[0]),
+            )}
+          </div>
+          <div className="row options">
+            <button onClick={() => toggleCompare(p.id)}>
+              {compare.includes(p.id) ? <Check /> : <Scale />}
+              {compareText}
+            </button>
+            <button onClick={() => watch(p)}>
+              <Bell />
+              {alerts.some((x) => x.id === p.id)
+                ? tr("Watching", "Dipantau", "关注中")
+                : p.stock
+                  ? tr("Price alert", "Amaran harga", "降价提醒")
+                  : tr("Stock alert", "Amaran stok", "补货提醒")}
+            </button>
+          </div>
+          {!reference(p) && <small>{sample}</small>}
+          <details open>
+            <summary>
+              {tr(
+                "Technical specifications",
+                "Spesifikasi teknikal",
+                "技术参数",
+              )}
+            </summary>
+            {parseSpecs(p).map(([k, v]) => (
+              <div className="spec" key={k}>
+                <span>{loc(k)}</span>
+                <b>{loc(v)}</b>
+              </div>
+            ))}
+            <button className="textBtn print" onClick={() => window.print()}>
+              <Printer />
+              {tr(
+                "Print product sheet",
+                "Cetak maklumat produk",
+                "打印产品资料",
+              )}
+            </button>
+          </details>
+          {["Question", "Review"].map((k, i) => (
+            <details key={k}>
+              <summary>
+                {i
+                  ? tr("Customer reviews", "Ulasan", "商品评价")
+                  : tr("Questions & answers", "Soalan dan jawapan", "常见问题")}
+              </summary>
+              {account.pub
+                ?.filter((x) => x.product === p.id && x.kind === k)
+                .map((q, j) => (
+                  <div key={j}>
+                    {q.stars && "★".repeat(q.stars)}
+                    <p>{q.message}</p>
+                    <b>{q.reply}</b>
+                  </div>
+                ))}
+              <button className="textBtn" onClick={() => open(k)}>
+                {i
+                  ? tr("Write a review", "Tulis ulasan", "撰写评论")
+                  : tr("Ask a question", "Tanya soalan", "提问")}
+              </button>
+            </details>
+          ))}
+        </div>
+      </div>
+      <section className="block">
+        {heading(tr("You may also like", "Anda mungkin suka", "猜你喜欢"), () =>
+          browse(p.cat),
+        )}
+        {cards(
+          all
+            .filter((v) => v.id !== p.id)
+            .sort(
+              (a, b) =>
+                Number(b.cat === p.cat) - Number(a.cat === p.cat) ||
+                Number([7, 12, 5].includes(b.cat)) -
+                  Number([7, 12, 5].includes(a.cat)),
+            )
+            .slice(0, 10),
+          "shelfRows",
+        )}
+      </section>
+    </section>
+  );
+  const sizing = panel === "panelSizes";
+  const comparisons = sizing
+    ? panelsInStore
+    : compare.map(find).filter(Boolean);
+  const keys = Array.from(
+    new Set(comparisons.flatMap((v) => parseSpecs(v).map(([k]) => k))),
+  );
+  const specValue = (v: Product, k: string) =>
+    k === priceText
+      ? rate(v)
+      : k === "Warranty"
+        ? loc(v.warranty)
+        : loc(parseSpecs(v).find(([name]) => name === k)?.[1] || "—");
+  const compareTable = (
+    <>
+      {comparisons.some((v) => panelSize(v)) && (
+        <small className="guideNote">{panelNotice}</small>
+      )}
+      {comparisons.length > 1 && (
+        <div className="comparisonTools">
+          <label>
+            <input
+              type="checkbox"
+              checked={differences}
+              onChange={(e) => onlyDifferences(e.target.checked)}
+            />
+            {tr(
+              "Show differences only",
+              "Tunjuk perbezaan sahaja",
+              "仅显示差异",
+            )}
+          </label>
+          <button className="textBtn" onClick={() => addSet(comparisons)}>
+            <ClipboardList />
+            {tr(
+              "Add all to quote",
+              "Tambah semua ke sebut harga",
+              "全部加入报价单",
+            )}
+          </button>
+        </div>
+      )}
+      <div className="compareTable">
+        <table>
+          <tbody>
+            <tr>
+              <th>{compareText}</th>
+              {comparisons.map((v) => (
+                <th key={v.id}>
+                  <button onClick={() => go(v)}>
+                    <img src={image(v.img)} alt="" />
+                    {sizing ? "DUVIX " + panelSize(v) + "″" : loc(v.name)}
+                  </button>
+                  {!sizing && (
+                    <button
+                      className="icon"
+                      onClick={() => toggleCompare(v.id)}
+                      aria-label="Remove"
+                    >
+                      <X />
+                    </button>
+                  )}
+                </th>
+              ))}
+            </tr>
+            {[priceText, ...keys, "Warranty"]
+              .filter(
+                (k) =>
+                  !differences ||
+                  comparisons.length < 2 ||
+                  new Set(comparisons.map((v) => specValue(v, k))).size > 1,
+              )
+              .map((k) => (
+                <tr key={k}>
+                  <th>{loc(k)}</th>
+                  {comparisons.map((v) => (
+                    <td key={v.id}>{specValue(v, k)}</td>
+                  ))}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+        {!sizing && comparisons.length < 4 && (
+          <button className="btn" onClick={() => visit("/?all")}>
+            {shopAll}
+          </button>
+        )}
+      </div>
+    </>
+  );
+  const lines =
+    panel === "Quotation" && selected === "@list"
+      ? quotation
+      : panel === "Quotation" && selected
+        ? [
+            {
+              id: selected,
+              qty,
+              option:
+                (p?.id === selected && option) ||
+                find(selected).options.split("|")[0],
+            },
+          ]
+        : cart;
+  function setLine(i: number, n: number) {
+    setCart(
+      cart.flatMap((l, j) => (i !== j ? [l] : n ? [{ ...l, qty: n }] : [])),
+    );
+  }
+  const cartItems = (
+    <div>
+      {cart.map((l, i) => {
+        const v = find(l.id);
+        return (
+          <div key={i} className="line">
+            <button onClick={() => go(v)}>
+              <img src={image(v.img)} alt={v.name} />
+            </button>
+            <div className="grow">
+              <b>{v.name}</b>
+              <small>{loc(l.option)}</small>
+              <div className="row between">
+                {counter(
+                  l.qty,
+                  (n) => setLine(i, n),
+                  v.stock - count(v.id) + l.qty,
+                )}
+                <b>{money(v.price * l.qty)}</b>
+              </div>
+            </div>
+            <button aria-label="Remove" onClick={() => setLine(i, 0)}>
+              <Trash2 />
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+  const sum = (key: string, n: number) => (
+    <div className="row between sum">
+      <span>{key}</span>
+      <b>{money(n)}</b>
+    </div>
+  );
+  const empty = (title: string, icon: ReactNode) => (
+    <div className="empty">
+      {icon}
+      <h3>{title}</h3>
+      <button className="btn" onClick={() => visit("/?all")}>
+        {shopAll}
+      </button>
+    </div>
+  );
+  const bag = cart.length ? (
+    <>
+      {cartItems}
+      {sum(tr("Subtotal", "Jumlah kecil", "小计"), total)}
+      <small>{sample}</small>
+      <button className="btn wide" onClick={() => open("checkout")}>
+        {tr("Test checkout", "Ujian pembayaran", "测试结账")}
+      </button>
+      <button
+        className="btn outline wide"
+        onClick={() => {
+          choose("");
+          open("Quotation");
+        }}
+      >
+        {quote}
+      </button>
+      <button className="textBtn" onClick={() => open()}>
+        {tr("Continue shopping", "Teruskan membeli-belah", "继续购物")}
+      </button>
+    </>
+  ) : (
+    empty(
+      tr("Your cart is empty", "Troli anda kosong", "购物车是空的"),
+      <ShoppingBag />,
+    )
+  );
+  const test = panel === "checkout";
+  const contact = (
+    name: string,
+    label: string,
+    type = "text",
+    required = true,
+    value = "",
+  ) => (
+    <label>
+      {label}
+      <input
+        name={name}
+        type={type}
+        defaultValue={value}
+        required={required}
+        maxLength={150}
+        minLength={2}
+      />
+    </label>
+  );
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    fail("");
+    sending(true);
+    try {
+      const values = Object.fromEntries(new FormData(e.currentTarget));
+      const r =
+        panel === "track"
+          ? await post({ ...values, action: "track" })
+          : await post({
+              kind: test ? "Test order" : panel,
+              total: total + fee,
+              details: {
+                ...values,
+                stars: values.stars ? Number(values.stars) : undefined,
+                product: panel === "Quotation" ? undefined : p?.id,
+                pickup: test && pickup,
+                lines: test || panel === "Quotation" ? lines : [],
+              },
+            });
+      if (test) setCart([]);
+      if (panel !== "track")
+        auth((a) => ({ ...a, orders: [r, ...(a.orders || [])] }));
+      receipt(r);
+      open("receipt");
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      sending(false);
+    }
+  }
+  const email = contact(
+    "email",
+    tr("Email", "E-mel", "电子邮件"),
+    "email",
+    true,
+    account.email,
+  );
+  const form = (
+    <form className="storeForm" onSubmit={submit} key={panel}>
+      {panel === "track" ? (
+        <>
+          {contact(
+            "id",
+            tr(
+              "Order or request reference",
+              "Nombor rujukan",
+              "订单或申请编号",
+            ),
+          )}
+          {email}
+        </>
+      ) : (
+        <>
+          {test ? (
+            <div className="sample">
+              {tr(
+                "Test checkout only. No payment will be collected or goods dispatched. Use sample contact details.",
+                "Ujian sahaja. Tiada bayaran atau penghantaran. Guna maklumat contoh.",
+                "测试结账，不收费或发货。请使用示例资料。",
+              )}
+            </div>
+          ) : (
+            <small>
+              {tr(
+                "Preview form. Use sample details. For a live enquiry, contact us on WhatsApp.",
+                "Borang pratonton. Gunakan butiran contoh. Untuk pertanyaan sebenar, hubungi kami melalui WhatsApp.",
+                "预览表单。请填写示例资料。如需正式咨询，请通过 WhatsApp 联系我们。",
+              )}
+            </small>
+          )}
+          {(test || panel === "Quotation") &&
+            lines.map((l, i) => (
+              <div className="row between summary" key={i}>
+                <span>
+                  {l.qty} × {find(l.id).name} {loc(l.option)}
+                </span>
+                <b>{test ? money(l.qty * find(l.id).price) : onRequest}</b>
+              </div>
+            ))}
+          {contact(
+            "name",
+            tr("Full name", "Nama penuh", "姓名"),
+            "text",
+            true,
+            account.name,
+          )}
+          {email}
+          {(test || panel === "Quotation" || panel === "Business account") &&
+            contact("phone", tr("Phone number", "Telefon", "电话"), "tel")}
+          {["Business account", "Quotation"].includes(panel) && (
+            <>
+              {contact(
+                "company",
+                tr("Organisation", "Organisasi", "公司名称"),
+                "text",
+                panel === "Business account",
+              )}
+              {contact(
+                "po",
+                tr(
+                  "PO reference (optional)",
+                  "No. PO (pilihan)",
+                  "采购单号 (可选)",
+                ),
+                "text",
+                false,
+              )}
+            </>
+          )}
+          {test ? (
+            <>
+              <div className="row options">
+                {[
+                  tr("Delivery", "Penghantaran", "配送"),
+                  tr("Self collection", "Ambil sendiri", "到店自取"),
+                ].map((x, i) => (
+                  <button
+                    type="button"
+                    key={x}
+                    className={Boolean(i) === pickup ? "chosen" : ""}
+                    onClick={() => collect(!!i)}
+                  >
+                    {x}
+                  </button>
+                ))}
+              </div>
+              {!pickup && (
+                <>
+                  {contact(
+                    "address",
+                    tr("Delivery address", "Alamat", "配送地址"),
+                  )}
+                  {contact(
+                    "city",
+                    tr("City and state", "Bandar dan negeri", "城市及州"),
+                  )}
+                  <label>
+                    {tr("Postcode", "Poskod", "邮编")}
+                    <input
+                      inputMode="numeric"
+                      name="code"
+                      value={postal}
+                      onChange={(e) =>
+                        postcode(e.target.value.replace(/\D/g, "").slice(0, 5))
+                      }
+                      pattern="[0-9]{5}"
+                      required
+                    />
+                  </label>
+                </>
+              )}
+              {sum(tr("Subtotal", "Jumlah kecil", "小计"), total)}
+              {pickup || postal.length === 5 ? (
+                <>
+                  {sum(
+                    tr(
+                      "Estimated delivery",
+                      "Anggaran penghantaran",
+                      "预计运费",
+                    ),
+                    fee,
+                  )}
+                  {sum(tr("Total", "Jumlah", "总计"), total + fee)}
+                </>
+              ) : (
+                <small>
+                  {tr(
+                    "Enter your postcode for a delivery estimate.",
+                    "Masukkan poskod untuk anggaran.",
+                    "输入邮编查看运费估算。",
+                  )}
+                </small>
+              )}
+            </>
+          ) : (
+            <>
+              {panel === "Review" && (
+                <label>
+                  Rating
+                  <select name="stars">
+                    {[5, 4, 3, 2, 1].map((n) => (
+                      <option key={n} value={n}>
+                        {"★".repeat(n)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label>
+                {panel === "Quotation"
+                  ? tr(
+                      "Quantity, installation or project requirements",
+                      "Kuantiti atau keperluan pemasangan",
+                      "数量及安装要求",
+                    )
+                  : tr("Message", "Mesej", "留言")}
+                <textarea
+                  name="message"
+                  defaultValue={
+                    panel === "Quotation" && lines.length
+                      ? tr(
+                          "Please confirm availability, pricing and warranty for the items listed.",
+                          "Sila sahkan stok, harga dan waranti untuk produk yang disenaraikan.",
+                          "请确认清单中商品的库存、价格和保修。",
+                        )
+                      : ""
+                  }
+                  required
+                  maxLength={1500}
+                  rows={4}
+                />
+              </label>
+            </>
+          )}
+        </>
+      )}
+      {error && <div role="alert">{error}</div>}
+      <button disabled={busy} className="btn" type="submit">
+        {busy
+          ? "…"
+          : test
+            ? tr("Place test order", "Hantar pesanan ujian", "提交测试订单")
+            : panel === "track"
+              ? track
+              : tr("Submit", "Hantar", "提交")}
+      </button>
+    </form>
+  );
+  const rec = result && (
+    <div className="receipt">
+      <Check />
+      <h3>{loc(result.kind)}</h3>
+      <strong>{result.id}</strong>
+      <p>
+        {loc(result.status)} ·{" "}
+        {new Date(result.created).toLocaleDateString("en-MY")}
+      </p>
+      {result.details && (
+        <>
+          <small>
+            {result.details.name} · {result.details.email}
+          </small>
+          {result.details.lines?.map((l: any, i: number) => (
+            <div className="spec" key={i}>
+              <span>
+                {l.qty} × {l.name} {loc(l.option)}
+              </span>
+              <b>
+                {result.kind === "Quotation"
+                  ? onRequest
+                  : money(l.qty * l.price)}
+              </b>
+            </div>
+          ))}
+          {result.details.delivery > 0 &&
+            sum("Delivery", result.details.delivery)}
+          {result.kind !== "Quotation" &&
+            result.details.total > 0 &&
+            sum("Total", result.details.total)}
+          <p>{result.details.message}</p>
+          {result.reply && <p>GITZ.my · {result.reply}</p>}
+          <small>
+            {tr(
+              "Preview record only. No payment, shipment or external notification. Keep the reference to check status.",
+              "Rekod ujian sahaja. Simpan rujukan untuk semakan. Tiada bayaran atau penghantaran.",
+              "仅供预览。请保存编号以查询状态。没有付款、发货或外部通知。",
+            )}
+          </small>
+          <button className="btn wide" onClick={() => window.print()}>
+            <Printer />
+            {tr("Print or save PDF", "Cetak atau simpan PDF", "打印或保存 PDF")}
+          </button>
+          {result.kind === "Quotation" &&
+            msg(
+              "Hello GITZ.my, I would like a quotation for " +
+                result.details.lines
+                  .map((l: any) => l.qty + " × " + l.name)
+                  .join(", ") +
+                ". " +
+                result.details.message,
+            )}
+        </>
+      )}
+    </div>
+  );
+  const menuButton = (text: string, id: string, icon: ReactNode) => (
+    <button
+      className="menuButton"
+      onClick={() => {
+        choose("");
+        open(id);
+      }}
+    >
+      {icon}
+      {text}
+      <ChevronRight />
+    </button>
+  );
+  const dealerTitle =
+    route === "/dealer"
+      ? tr("Dealer portal", "Portal pengedar", "经销商专区")
+      : tr("Dealer login", "Log masuk pengedar", "经销商登录");
+  const dealerEntry = (
+    <a className="menuButton" href="/dealer">
+      <BriefcaseBusiness />
+      {dealerTitle}
+      <ChevronRight />
+    </a>
+  );
+  const accountMenu = (
+    <>
+      {ready ? (
+        <StoreAccount tr={tr} account={account} />
+      ) : (
+        <small role="status">
+          {tr(
+            "Checking your account…",
+            "Menyemak akaun anda…",
+            "正在检查账户…",
+          )}
+        </small>
+      )}
+      {account.admin &&
+        menuButton(
+          tr("Manage store", "Urus kedai", "管理商店"),
+          "admin",
+          <Settings2 />,
+        )}
+      {menuButton(track, "track", <Truck />)}
+      {menuButton(wishTitle, "wish", <Heart />)}
+      {menuButton(biz, "Quotation", <Building2 />)}
+      {dealerEntry}
+      {menuButton(
+        tr("Business account", "Akaun perniagaan", "企业账户"),
+        "Business account",
+        <BriefcaseBusiness />,
+      )}
+      {!!alerts.length && (
+        <>
+          <h3>
+            {tr(
+              "Price and stock alerts",
+              "Amaran harga dan stok",
+              "价格与库存提醒",
+            )}
+          </h3>
+          {alerts.map((a) => {
+            const v = find(a.id);
+            return (
+              v && (
+                <div key={v.id}>
+                  {smallRow(v)}
+                  <button className="textBtn" onClick={() => watch(v)}>
+                    {a.stock === 0 && v.stock
+                      ? "Back in stock"
+                      : a.price > v.price
+                        ? "Was " + money(a.price)
+                        : tr("Watching", "Dipantau", "关注中")}{" "}
+                    · {tr("Remove", "Buang", "移除")}
+                  </button>
+                </div>
+              )
+            );
+          })}
+        </>
+      )}
+      {!!account.orders?.length && (
+        <>
+          <h3>
+            {tr("Order & request history", "Sejarah pesanan", "历史订单及申请")}
+          </h3>
+          {account.orders.map((v) => (
+            <button
+              className="menuButton"
+              key={v.id}
+              onClick={() => {
+                receipt(v);
+                open("receipt");
+              }}
+            >
+              <Package />
+              <span>
+                {loc(v.kind)}
+                <small>
+                  {v.id} · {loc(v.status)}
+                </small>
+              </span>
+              <ChevronRight />
+            </button>
+          ))}
+        </>
+      )}
+    </>
+  );
+  const guidePage = guides[guide];
+  const panels: Record<string, [string, ReactNode]> = {
+    cart: [cartTitle, bag],
+    projectors: [
+      projectorTitle,
+      <ProjectorFinder
+        products={all.filter((v) => v.cat === 4)}
+        tr={tr}
+        initial={
+          category === 4
+            ? {
+                purpose: "",
+                near: false,
+                resolution: "",
+                ...projection,
+                budget: Number(price) || 0,
+              }
+            : null
+        }
+        apply={(prefs) => {
+          browse(4);
+          cap(prefs.budget ? String(prefs.budget) : "");
+          setProjection(prefs);
+          expand(true);
+        }}
+      />,
+    ],
+    quick: [
+      quickTitle,
+      preview && (
+        <div className="quickSheet">
+          <div className="row between">
+            <b>{preview.brand}</b>
+            <div className="row">
+              <button
+                className={compare.includes(preview.id) ? "active" : ""}
+                aria-pressed={compare.includes(preview.id)}
+                disabled={!compare.includes(preview.id) && compare.length >= 4}
+                onClick={() => toggleCompare(preview.id)}
+              >
+                {compare.includes(preview.id) ? <Check /> : <Scale />}
+                {compareText}
+              </button>
+              {heart(preview)}
+            </div>
+          </div>
+          <img
+            className="quickImage"
+            alt={preview.name}
+            src={image(preview.img)}
+          />
+          {illustration(preview) && (
+            <small className="imageCaption">
+              {tr(
+                "Illustrative image. Finish may vary.",
+                "Gambar ilustrasi. Kemasan mungkin berbeza.",
+                "图片仅供参考，外观可能有所不同。",
+              )}
+            </small>
+          )}
+          <h3>{loc(preview.name)}</h3>
+          {pricing(preview)}
+          {reference(preview) ? (
+            <small>{panelSize(preview) ? panelNotice : guideNotice}</small>
+          ) : (
+            <small>
+              {preview.stock ? stockText : sold} · {loc(preview.warranty)}{" "}
+              {tr("warranty", "waranti", "保修")}
+            </small>
+          )}
+          {preview.options && (
+            <div className="options">
+              {preview.options.split("|").map((o) => (
+                <button
+                  key={o}
+                  aria-pressed={quickOption === o}
+                  className={quickOption === o ? "chosen" : ""}
+                  onClick={() => chooseQuick(o)}
+                >
+                  {loc(o)}
+                </button>
+              ))}
+            </div>
+          )}
+          {!!preview.stock && (
+            <button
+              className="btn wide"
+              disabled={count(preview.id) >= preview.stock}
+              onClick={() => add(preview, 1, quickOption)}
+            >
+              <ShoppingCart />
+              {addText}
+            </button>
+          )}
+          <button
+            className={"btn wide " + (preview.stock ? "outline" : "")}
+            onClick={() => enqueue(preview, 1, quickOption)}
+          >
+            <ClipboardList />
+            {listAdd}
+          </button>
+          {parseSpecs(preview)
+            .slice(0, 5)
+            .map(([k, val], i) => (
+              <div className="spec" key={i}>
+                <span>{loc(k)}</span>
+                <b>{loc(val)}</b>
+              </div>
+            ))}
+          <button
+            className="textBtn wide"
+            onClick={() => {
+              go(preview);
+              selectOption(quickOption);
+            }}
+          >
+            {tr("View full details", "Lihat butiran penuh", "查看完整详情")}
+            <ChevronRight />
+          </button>
+        </div>
+      ),
+    ],
+    finder: [
+      laptopTitle,
+      <Finder
+        products={all.filter((v) => v.cat === 0)}
+        tr={tr}
+        apply={(max, preferences) => {
+          browse(0);
+          cap(max);
+          wants(preferences);
+          expand(true);
+        }}
+      />,
+    ],
+    quotes: [
+      listTitle,
+      quotation.length ? (
+        <>
+          {quotation.map((line, i) => (
+            <div className="line" key={i}>
+              <button onClick={() => go(find(line.id))}>
+                <img alt={find(line.id).name} src={image(find(line.id).img)} />
+              </button>
+              <div className="grow">
+                <b>{find(line.id).name}</b>
+                <small>{line.option}</small>
+                {counter(line.qty, (n) => updateQty(i, n), 999)}
+              </div>
+              <button aria-label="Remove" onClick={() => updateQty(i, 0)}>
+                <Trash2 />
+              </button>
+            </div>
+          ))}
+          <QuoteTools tr={tr} find={find} lines={quotation} />
+          <small className="guideNote">
+            {quotation.every((l) => panelSize(find(l.id)))
+              ? panelNotice
+              : guideNotice}
+          </small>
+          <button
+            className="btn outline wide"
+            onClick={() => {
+              choose("@list");
+              open("Quotation");
+            }}
+          >
+            {tr("Test quote form", "Uji borang sebut harga", "测试报价表单")}
+          </button>
+          <button className="textBtn" onClick={() => open()}>
+            {tr("Continue shopping", "Teruskan membeli-belah", "继续购物")}
+          </button>
+        </>
+      ) : (
+        empty(
+          tr(
+            "Build your quote list",
+            "Bina senarai sebut harga",
+            "创建报价清单",
+          ),
+          <ClipboardList />,
+        )
+      ),
+    ],
+    wish: [
+      wishTitle,
+      wish.length
+        ? wish.filter(find).map(find).map(smallRow)
+        : empty(
+            tr(
+              "Save your favourites here",
+              "Simpan pilihan anda",
+              "收藏喜欢的商品",
+            ),
+            <Heart />,
+          ),
+    ],
+    menu: [
+      tr("Menu", "Menu", "菜单"),
+      <>
+        <div className="row between">
+          {modes.map((m, i) => (
+            <button
+              className={lang === i ? "active" : ""}
+              key={m}
+              onClick={() => changeLanguage(i)}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+        {menuButton(acc, "account", <UserRound />)}
+        {menuButton(wishTitle, "wish", <Heart />)}
+        {menuButton(allCats, "cats", <LayoutGrid />)}
+        {menuButton(
+          listTitle + " (" + quotation.length + ")",
+          "quotes",
+          <ClipboardList />,
+        )}{" "}
+        {menuButton(laptopTitle, "finder", <Laptop />)}
+        {menuButton(projectorTitle, "projectors", <Projector />)}
+        {menuButton(biz, "Quotation", <BriefcaseBusiness />)}
+        {dealerEntry}
+        {menuButton(compareText, "compare", <Scale />)}
+        {menuButton(track, "track", <Truck />)}
+        <button className="menuButton active" onClick={() => visit("/?deals")}>
+          <Tag />
+          {deals}
+        </button>
+        {categoriesGrid}
+      </>,
+    ],
+    cats: [
+      allCats,
+      <>
+        {categoriesGrid}
+        <button className="btn wide" onClick={() => visit("/?all")}>
+          {shopAll}
+        </button>
+      </>,
+    ],
+    brands: [
+      tr("All brands", "Semua jenama", "所有品牌"),
+      <>
+        <input
+          className="brandSearch"
+          placeholder={tr("Find a brand", "Cari jenama", "搜索品牌")}
+          aria-label="Find a brand"
+          value={brandSearch}
+          onChange={(e) => brandQuery(e.target.value)}
+        />
+        {brandList
+          .filter((b) => normal(b).includes(normal(brandSearch)))
+          .map((b) => (
+            <button
+              className="menuButton"
+              key={b}
+              onClick={() => visit(brandPath(b))}
+            >
+              {b === "DUVIX" ? duvixLogo : b}
+              <small>{brandCounts.get(b)}</small>
+              <ChevronRight />
+            </button>
+          ))}
+        {!brandList.some((b) => normal(b).includes(normal(brandSearch))) && (
+          <p>
+            {tr("No matching brands", "Tiada jenama ditemui", "未找到品牌")}
+          </p>
+        )}
+      </>,
+    ],
+    account: [acc, accountMenu],
+    checkout: [tr("Checkout", "Daftar keluar", "结账"), form],
+    track: [track, form],
+    receipt: [tr("Reference details", "Butiran rujukan", "详情"), rec],
+    Quotation: [quote, form],
+    Question: [tr("Ask a question", "Tanya soalan", "提问"), form],
+    Review: [tr("Review", "Ulasan", "商品评价"), form],
+    "Business account": [
+      tr("Business registration", "Pendaftaran perniagaan", "企业注册"),
+      form,
+    ],
+    panelSizes: ["DUVIX · " + compareSizes, compareTable],
+    compare: [
+      compareText,
+      comparisons.length
+        ? compareTable
+        : empty(
+            tr(
+              "Select Compare on a product to start",
+              "Pilih Bandingkan pada produk untuk bermula",
+              "请点击商品上的比较按钮开始",
+            ),
+            <Scale />,
+          ),
+    ],
+    zoom: [
+      p?.name || "",
+      p && <img className="zoom" src={image(mainPhoto)} alt={p.name} />,
+    ],
+    guide: [
+      guidePage.title[lang],
+      <div className="article">
+        <p>{guidePage.intro[lang]}</p>
+        {guidePage.sections.map((v, i) => (
+          <div key={i}>
+            <h3>{v.title[lang]}</h3>
+            <p>{v.body[lang]}</p>
+          </div>
+        ))}
+        <button className="btn" onClick={() => browse([0, 4, 5][guide])}>
+          {next}
+        </button>
+      </div>,
+    ],
+    admin: [
+      "Store management",
+      account.admin ? <Admin initialTab={route === "/dealer" ? 3 : 0} /> : null,
+    ],
+    support: [
+      tr("Customer care", "Khidmat pelanggan", "客户服务"),
+      <div className="article">
+        <h3>GITZ.my</h3>
+        <p>
+          {tr(
+            "Contact our team for delivery, warranty, returns and installation enquiries.",
+            "Hubungi kami untuk penghantaran, waranti, pemulangan dan pemasangan.",
+            "配送、保修、退换货和安装问题请联系我们。",
+          )}
+        </p>
+        {msg("Hello GITZ.my, I need help with ")}
+        <p>+60 13-392 8274</p>
+        {menuButton(track, "track", <Truck />)}
+        {menuButton(quote, "Quotation", <FileText />)}
+      </div>,
+    ],
+  };
+  return (
+    <>
+      {/* Swap charcoal and white in the provided artwork while retaining red. */}
+      <svg
+        className="brandFilters"
+        width="0"
+        height="0"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <defs>
+          <filter id="reverse-gitz" colorInterpolationFilters="sRGB">
+            <feColorMatrix
+              type="matrix"
+              values="0 -1 0 0 1   -1 0 0 0 1   -1 0 0 0 1   0 0 0 1 0"
+            />
+          </filter>
+        </defs>
+      </svg>
+      <div className="serviceBar">
+        <div className="wrap">
+          <span className="localeMY">
+            <span aria-hidden="true">🇲🇾</span>Malaysia <i /> MYR
+          </span>
+          <span className="previewHint">
+            {tr(
+              "Store preview · Test checkout",
+              "Pratonton kedai · Ujian pembayaran",
+              "商店预览 · 测试结账",
+            )}
+          </span>
+          <a href="/dealer" className="dealerEntry">
+            <BriefcaseBusiness />
+            {dealerTitle}
+          </a>
+          <button onClick={() => open("compare")}>
+            <Scale />
+            {compareText} {compare.length > 0 && <b>{compare.length}</b>}
+          </button>
+          <button onClick={() => open("track")}>
+            <Truck />
+            {track}
+          </button>
+          <button onClick={() => open("support")}>
+            <Headphones />
+            {tr("Help centre", "Bantuan", "帮助中心")}
+          </button>
+          <button onClick={() => open("quotes")}>
+            <ClipboardList />
+            {listTitle} <b>{quotation.length}</b>
+          </button>
+        </div>
+      </div>
+      {top}
+      <main>
+        {route === "/dealer" ? (
+          <DealerPortal
+            tr={tr}
+            lang={lang}
+            find={find}
+            image={image}
+            manage={account.admin ? () => open("admin") : undefined}
+            adminOpen={panel === "admin"}
+          />
+        ) : home ? (
+          main
+        ) : p ? (
+          detail
+        ) : (
+          listing
+        )}
+      </main>
+      <footer>
+        <div className="wrap">
+          <div>
+            <Logo premium />
+            <a
+              target="_blank"
+              rel="noreferrer"
+              href={whatsapp("Hello GITZ.my!")}
+            >
+              +60 13-392 8274
+            </a>
+          </div>
+          <div>
+            <b>{tr("Shop", "Beli", "购物")}</b>
+            <button onClick={() => open("cats")}>{allCats}</button>
+            <button onClick={() => open("brands")}>
+              {tr("Brands", "Jenama", "品牌")}
+            </button>
+            <button onClick={() => visit("/?deals")}>{deals}</button>
+          </div>
+          <div>
+            <b>{tr("Support", "Sokongan", "帮助")}</b>
+            <button onClick={() => open("track")}>{track}</button>
+            <button onClick={() => open("support")}>
+              {tr("Contact us", "Hubungi kami", "联系我们")}
+            </button>
+            <button onClick={() => open("account")}>{acc}</button>
+          </div>
+          <div>
+            <b>{biz}</b>
+            <button
+              onClick={() => {
+                choose("");
+                open("Quotation");
+              }}
+            >
+              {quote}
+            </button>
+            <a href="/dealer">{dealerTitle}</a>
+            <button onClick={() => open("Business account")}>
+              {tr("Business registration", "Daftar perniagaan", "企业注册")}
+            </button>
+          </div>
+        </div>
+        <small className="wrap">
+          © 2026 GITZ.my · Malaysia &nbsp; | &nbsp; {sample}
+        </small>
+      </footer>
+      {!!compare.length && (
+        <div className="compareBar">
+          <button onClick={() => open("compare")}>
+            <Scale />
+            {compareText} ({compare.length})
+          </button>
+          <button aria-label="Clear comparison" onClick={() => comparing([])}>
+            <X />
+          </button>
+        </div>
+      )}
+      {scrolled && !!quotation.length && (
+        <button
+          className="up showQuotes"
+          aria-label={listTitle}
+          onClick={() => open("quotes")}
+        >
+          <ClipboardList />
+          <b>{quotation.length}</b>
+        </button>
+      )}
+      {scrolled && (
+        <button
+          className="up"
+          aria-label="Back to top"
+          onClick={() => scrollTo({ top: 0, behavior: "smooth" })}
+        >
+          <ChevronUp />
+        </button>
+      )}
+      <dialog
+        ref={modal}
+        aria-labelledby="panelTitle"
+        onCancel={() => open()}
+        onClick={(e) => {
+          if (e.target === modal.current) open();
+        }}
+        className={
+          ["cats", "compare", "panelSizes", "guide", "zoom", "admin"].includes(
+            panel,
+          )
+            ? "centerPanel"
+            : "drawer"
+        }
+      >
+        <div className="sheet" key={panel}>
+          <div className="panelTitle">
+            <h2 id="panelTitle">{panels[panel]?.[0]}</h2>
+            <button className="icon" aria-label="Close" onClick={() => open()}>
+              <X />
+            </button>
+          </div>
+          {panels[panel]?.[1]}
+        </div>
+      </dialog>
+      {notice && (
+        <div className="toast" role="status">
+          {notice}
+        </div>
+      )}
+    </>
+  );
+}
+
+type Translate = (en: string, ms: string, zh: string) => string;
+function Finder({
+  products,
+  tr,
+  apply,
+}: {
+  products: Product[];
+  tr: Translate;
+  apply: (max: string, filters: string[]) => void;
+}) {
+  const [type, purpose] = state(""),
+    [ram, memory] = state(""),
+    [max, budget] = state(""),
+    [size, screen] = state("");
+  const filters = [type, ram, size].filter(Boolean);
+  const selected = products.filter(
+    (v) =>
+      (!max || (v.price > 0 && v.price <= +max)) &&
+      filters.every((f) => v.specs.split("|").includes(f)),
+  );
+  return (
+    <div className="finder">
+      <p>
+        {tr(
+          "Choose how you work, your budget and the features you need.",
+          "Pilih kegunaan, bajet dan ciri yang anda perlukan.",
+          "选择用途、预算和配置。",
+        )}
+      </p>
+      {[
+        {
+          label: tr("Use", "Kegunaan", "用途"),
+          val: type,
+          change: purpose,
+          items: [
+            ["Type:Gaming laptop", tr("Gaming", "Permainan", "游戏")],
+            ["Type:Business laptop", tr("Business", "Perniagaan", "商务")],
+            ["Type:Convertible laptop", tr("2-in-1", "2 dalam 1", "二合一")],
+          ],
+        },
+        {
+          label: tr("Maximum budget", "Bajet maksimum", "最高预算"),
+          val: max,
+          change: budget,
+          items: ["2500", "3500", "5000", "7500", "10000"].map((v) => [
+            v,
+            "RM" + Number(v).toLocaleString("en-MY"),
+          ]),
+        },
+        {
+          label: tr("Memory", "Memori", "内存"),
+          val: ram,
+          change: memory,
+          items: ["8 GB", "16 GB", "24 GB", "32 GB", "64 GB"].map((x) => [
+            "Memory:" + x,
+            x,
+          ]),
+        },
+        {
+          label: tr("Screen size", "Saiz skrin", "屏幕尺寸"),
+          val: size,
+          change: screen,
+          items: ["14″", "15.6″", "16″", "17.3″"].map((x) => [
+            "Screen size:" + x,
+            x,
+          ]),
+        },
+      ].map(({ label, val, change, items }) => (
+        <fieldset key={label}>
+          <legend>{label}</legend>
+          <div className="pills">
+            {[["", tr("Any", "Semua", "不限")], ...items].map(([v, title]) => (
+              <button
+                key={v}
+                onClick={() => change(v)}
+                aria-pressed={v === val}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <div aria-live="polite">
+        {selected.length ? (
+          <button className="btn wide" onClick={() => apply(max, filters)}>
+            {tr(
+              "Show " + selected.length + " laptops",
+              "Lihat " + selected.length + " komputer riba",
+              "查看 " + selected.length + " 台笔记本电脑",
+            )}
+          </button>
+        ) : (
+          <p>
+            {tr(
+              "No exact matches. Try a larger budget or select Any.",
+              "Tiada padanan. Naikkan bajet atau pilih Semua.",
+              "没有符合条件的型号，请调整筛选条件。",
+            )}
+          </p>
+        )}
+      </div>
+      <button
+        className="textBtn"
+        onClick={() => {
+          memory("");
+          budget("");
+          purpose("");
+          screen("");
+        }}
+      >
+        {tr("Reset", "Tetap semula", "重置")}
+      </button>
+    </div>
+  );
+}
