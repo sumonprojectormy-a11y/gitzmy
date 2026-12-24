@@ -3119,6 +3119,23 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             >
               +60 13-392 8274
             </a>
+            <a
+              href="https://www.youtube.com/@GITZmy"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={tr(
+                "GITZ Malaysia on YouTube",
+                "GITZ Malaysia di YouTube",
+                "GITZ Malaysia 的 YouTube 频道",
+              )}
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44 }}
+            >
+              <svg width="24" height="17" viewBox="0 0 24 17" aria-hidden="true">
+                <rect width="24" height="17" rx="5" fill="#ff0033" />
+                <path d="M10 5v7l6-3.5z" fill="white" />
+              </svg>
+              YouTube
+            </a>
           </div>
           <div>
             <b>{tr("Shop", "Beli", "购物")}</b>
