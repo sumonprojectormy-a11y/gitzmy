@@ -5,13 +5,16 @@ import { items, type Product } from "./catalog";
 import assortment from "./assortment.json";
 import mobile from "./mobile.json";
 import av from "./av.json";
+import galleries from "./projector-galleries.json";
 import photos from "./matched.json";
 import { duvixPanels } from "./duvix";
 
 // Retain existing IDs, URLs and commercial terms when a model already exists.
 const modelPhotos = new Map(Object.entries(photos));
+const modelGalleries = new Map(Object.entries(galleries));
 const withPhoto = (p: Product): Product => ({
   ...p,
+  gallery: modelGalleries.get(p.id) ?? p.gallery,
   img: modelPhotos.get(p.id) ?? p.img,
 });
 // Carry forward established IDs and URLs for matched configurations.
@@ -34,7 +37,10 @@ export const referenceItems: Product[] = [
 ).map(withPhoto);
 const initialProducts = [...items.map(withPhoto), ...referenceItems];
 export const permittedImages = new Set(
-  [...items, ...assortment, ...initialProducts].map((p) => p.img),
+  [
+    ...[...items, ...assortment, ...initialProducts].map((p) => p.img),
+    ...Object.values(galleries).flatMap(value => value.split("|")),
+  ],
 );
 export async function products(admin = false) {
   const data = await getDb().select().from(catalog);
