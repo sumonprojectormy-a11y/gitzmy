@@ -30,11 +30,11 @@ export const cats = [
   ["Smartboards", "Papan Pintar", "智能交互平板", "av-c61c6a5bf4f3010d"],
 ];
 export const image = (name: string) =>
-  name.startsWith("media-")
+  name === "retail-package" ? "/img/retail-package.svg" : name.startsWith("media-")
     ? "/api/image?id=" + name.slice(6)
     : "/img/" + name.replace(/^illustration-av-/, "av-") + ".webp";
 export const money = (n: number) =>
-  "RM " + Math.round(n).toLocaleString("en-US") + ".00";
+  "RM " + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export type Product = {
   id: string;
   name: string;

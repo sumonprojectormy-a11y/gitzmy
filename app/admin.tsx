@@ -364,6 +364,7 @@ export default function Admin({ initialTab = 0 }: { initialTab?: number }) {
                 ) : (
                   <input
                     type={typeof p[k] === "number" ? "number" : "text"}
+                    step={k === "price" || k === "was" ? "0.01" : undefined}
                     min={k === "price" && !p.id.startsWith("ref-") ? 1 : 0}
                     required={["price", "name", "brand"].includes(k)}
                     value={p[k]}

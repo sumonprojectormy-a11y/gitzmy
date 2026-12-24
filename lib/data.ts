@@ -3,6 +3,7 @@ import { catalog } from "@/db/schema";
 export { identity } from "@/lib/account";
 import { items, type Product } from "./catalog";
 import assortment from "./assortment.json";
+import mobile from "./mobile.json";
 import av from "./av.json";
 import photos from "./matched.json";
 import { duvixPanels } from "./duvix";
@@ -13,7 +14,15 @@ const withPhoto = (p: Product): Product => ({
   ...p,
   img: modelPhotos.get(p.id) ?? p.img,
 });
-export const referenceItems: Product[] = [...duvixPanels, ...assortment, ...av].map(
+// Carry forward established IDs and URLs for matched configurations.
+const mobileById = new Map(mobile.map(p => [p.id, p]));
+const legacyIds = new Set(assortment.map(p => p.id));
+export const referenceItems: Product[] = [
+  ...duvixPanels,
+  ...assortment.map(p => mobileById.get(p.id) ?? p),
+  ...av,
+  ...mobile.filter(p => !legacyIds.has(p.id)),
+].map(
   (item) => ({
     ...item,
     was: 0,

@@ -39,6 +39,7 @@ const input = z.object({
     .optional(),
 });
 const amount = z.number().int().min(0).max(9999999);
+const ringgit = z.number().min(0).max(9999999).refine(n => Number(n.toFixed(2)) === n);
 const media = (s: string) =>
   permittedImages.has(s) || /^media-[a-f0-9-]{36}$/.test(s);
 const product = z.object({
@@ -50,9 +51,9 @@ const product = z.object({
     .min(0)
     .max(cats.length - 1),
   brand: short.min(1),
-  price: amount,
+  price: ringgit,
   stock: amount,
-  was: amount,
+  was: ringgit,
   specs: field,
   options: field,
   description: field,
@@ -158,7 +159,7 @@ export async function POST(req: Request) {
           .object({
             wish: ids,
             alerts: z
-              .array(z.object({ id: key, price: amount, stock: amount }))
+              .array(z.object({ id: key, price: ringgit, stock: amount }))
               .max(250),
           })
           .parse(body.data),
@@ -292,7 +293,7 @@ export async function POST(req: Request) {
     });
     const delivery =
       kind === "Test order" ? shipping(d.code || "", !!d.pickup) : 0;
-    const total = lines.reduce((a, l) => a + l.price * l.qty, delivery);
+    const total = lines.reduce((a, l) => a + Math.round(l.price * 100) * l.qty, delivery * 100) / 100;
     if (kind === "Test order" && body.total !== total)
       return err("Prices have changed. Refresh your cart.");
     const id =
