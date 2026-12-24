@@ -1,6 +1,6 @@
 # GITZ.my
 
-Malaysian electronics, IT and AV storefront. This project runs on Next.js 16.3.4, React 19 and Node.js 24. It includes the 1,361-item catalogue, DUVIX pages, English, Malay and Chinese interfaces, light and dark themes, enquiries, customer accounts, administration and an approval-based dealer portal.
+Malaysian electronics, IT and AV storefront. This project runs on Next.js 16.3.4, React 19 and Node.js 24. It includes the IT and AV catalogue, DUVIX pages, English, Malay and Chinese interfaces, light and dark themes, enquiries, customer accounts, administration and an approval-based dealer portal.
 
 ## Run locally
 
@@ -58,3 +58,9 @@ The database file is `gitz.sqlite`. Uploaded images are in `uploads/` under the 
 - The full application and its runtime SQL migrations. User accounts, sessions, submitted enquiries, uploaded runtime files and private dealer rates start empty. This is a source export of the storefront and contains no live database dump or credentials.
 - Quote requests, questions, reviews and business forms save records in the local database. Review them under **Manage store → Orders & enquiries**. WhatsApp links open a draft for the visitor. No SMTP delivery, automatic email verification or password-reset mail is configured.
 - The existing storefront retains test checkout, sample prices and search-engine indexing disabled. It does not process real payments. Confirm products, stock, tax, shipping and payment arrangements before taking real orders. Review the robots settings in `app/layout.tsx` before public indexing and keep the dealer page private. Canonical product and sitemap links use `https://gitz.my`.
+
+## Projection and AV catalogue
+
+The 24 December 2026 import maps 546 public ProjectorDisplay product pages to 508 new enquiry listings and 35 existing models, consolidating three repeated pages. The source page IDs are recorded in lib/av-source-map.json. The 99 package and size options are selectable on the 23 corresponding listings. Guide prices are snapshots in MYR. Variable products, conflicting prices, unavailable products and missing prices require a quote. No source stock is assigned. Existing catalogue overrides take priority.
+
+The npm development and build scripts expand vendor/av into individually cacheable WebP files. Run node scripts/prepare-av.mjs before invoking Next directly. The four lamps without source photography use the shared illustration. Keep the image packs server-side and deploy the generated public/img files with the site.

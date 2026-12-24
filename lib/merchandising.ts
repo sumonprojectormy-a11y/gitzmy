@@ -5,6 +5,7 @@ export const departments = [
   [0, 1, 2, 3, 4, 5, 6, 7],
   [14, 8, 9, 13, 11, 19, 18, 21],
   [15, 16, 12, 20, 10, 17, 22, 23],
+  [4, 24, 25, 26, 27, 28, 5, 21],
 ];
 export const sets = [
   {
@@ -46,7 +47,7 @@ export const sets = [
     ],
     photo: "cinema",
     match: (v: Product) =>
-      v.cat === 4 ||
+      v.cat === 4 || v.cat === 24 ||
       ([5, 21].includes(v.cat) &&
         !/headset|signage|interactive/i.test(v.specs)),
   },
@@ -116,6 +117,7 @@ export const searchIndex = (p: Product) =>
       p.name,
       p.brand,
       p.specs,
+      p.options,
       p.description,
       ...cats[p.cat].slice(0, 3),
       p.id,

@@ -916,14 +916,14 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                 className="cartPlus"
                 aria-label={
                   reference(v)
-                    ? listAdd + " · " + v.name
+                    ? (v.options ? tr("Choose options", "Pilih pilihan", "选择规格") : listAdd) + " · " + v.name
                     : v.stock
                       ? addText
                       : sold
                 }
-                title={reference(v) ? listAdd : undefined}
+                title={reference(v) ? (v.options ? tr("Choose options", "Pilih pilihan", "选择规格") : listAdd) : undefined}
                 onClick={() =>
-                  reference(v) ? enqueue(v) : v.stock ? add(v) : go(v)
+                  reference(v) ? (v.options ? peek(v) : enqueue(v)) : v.stock ? add(v) : go(v)
                 }
               >
                 {reference(v) ? (
@@ -1378,6 +1378,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
               tr("Popular", "Popular", "热门"),
               tr("Office & mobile", "Pejabat & mobil", "办公与移动"),
               tr("PC & networking", "PC & rangkaian", "电脑与网络"),
+              tr("AV & projection", "AV & projektor", "影音与投影"),
             ].map((l, i) => (
               <button
                 key={l}

@@ -2148,6 +2148,7 @@ dialog::backdrop {
   padding: 0 4px;
 }
 .cats .tabs {
+  flex-wrap: wrap;
   margin-right: auto;
   margin-left: 16px;
   gap: 5px;
@@ -2333,6 +2334,7 @@ dialog::backdrop {
 }
 @media (max-width: 985px) {
   .cats .tabs {
+    justify-content: flex-start;
     gap: 2px;
     margin-left: 0;
   }
@@ -2373,13 +2375,16 @@ dialog::backdrop {
     gap: 12px;
   }
   .cats .tabs {
+    justify-content: flex-start;
     order: 3;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     gap: 4px;
   }
   .cats .tabs button {
     font-size: 14px;
-    white-space: nowrap;
+    white-space: normal;
     padding: 7px 10px;
   }
   .cats .catTile {

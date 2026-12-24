@@ -23,11 +23,16 @@ export const cats = [
   ["Displays", "Paparan", "商用显示器", "screen"],
   ["Cooling", "Penyejukan", "散热", "cooling"],
   ["PC Cases", "Casis PC", "机箱", "case"],
+  ["Projector Screens", "Skrin Projektor", "投影幕布", "av-e74d1d89e650572f"],
+  ["Projector Lamps", "Lampu Projektor", "投影机灯泡", "av-0201b27e198d93dd"],
+  ["Visualizers", "Kamera Dokumen", "实物展台", "av-9783939837d35aff"],
+  ["AV Accessories", "Aksesori AV", "影音配件", "av-ee1a48e7d9fc0a7f"],
+  ["Smartboards", "Papan Pintar", "智能交互平板", "av-c61c6a5bf4f3010d"],
 ];
 export const image = (name: string) =>
   name.startsWith("media-")
     ? "/api/image?id=" + name.slice(6)
-    : "/img/" + name + ".webp";
+    : "/img/" + name.replace(/^illustration-av-/, "av-") + ".webp";
 export const money = (n: number) =>
   "RM " + Math.round(n).toLocaleString("en-US") + ".00";
 export type Product = {
@@ -273,6 +278,7 @@ export const reference = (v: Product) => v.id.startsWith("ref-") && !v.stock;
 export const illustration = (v: Product) =>
   v.id.startsWith("ref-") &&
   !v.img.startsWith("media-") &&
+  !v.img.startsWith("av-") &&
   !v.img.startsWith("duvix-ifp-");
 export const parseSpecs = (p: Product) =>
   p.specs
