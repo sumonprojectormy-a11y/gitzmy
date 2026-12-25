@@ -1,4 +1,5 @@
 "use client";
+import QuoteInbox from "./quote-inbox";
 import { useState, useEffect } from "react";
 import {
   cats,
@@ -151,7 +152,7 @@ export default function Admin({ initialTab = 0 }: { initialTab?: number }) {
   return (
     <div className="admin">
       <div className="tabs row">
-        {["Catalogue", "Orders & enquiries", "Audit log", "Dealers"].map(
+        {["Catalogue", "Orders & enquiries", "Audit log", "Dealers", "Quotations"].map(
           (s, i) => (
             <button
               key={s}
@@ -176,6 +177,7 @@ export default function Admin({ initialTab = 0 }: { initialTab?: number }) {
           </button>
         </p>
       )}
+      {tab === 4 && <QuoteInbox />}
       {tab === 3 && <DealerAdmin />}
       {tab === 0 && !p && (
         <>
