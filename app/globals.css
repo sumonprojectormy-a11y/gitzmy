@@ -230,15 +230,20 @@ nav,
   background: var(--hover);
   color: var(--active);
 }
-header {
+.storeHeader {
+  --main-height: clamp(76px, 5.8vw, 94px);
+  --nav-height: 51px;
   position: sticky;
   top: 0;
-  z-index: 25;
+  z-index: 26;
+}
+.headerSurface {
+  position: relative;
   background: var(--bg);
-  box-shadow: 0 1px 0 #8881;
+  box-shadow: 0 1px 0 var(--line), 0 6px 16px #11152205;
 }
 .mainNav {
-  height: clamp(76px, 5.8vw, 94px);
+  height: var(--main-height);
   gap: clamp(38px, 5vw, 95px);
 }
 
@@ -419,7 +424,7 @@ nav i,
 }
 nav {
   justify-content: space-between;
-  height: 51px;
+  height: var(--nav-height);
   gap: 10px;
   font-size: clamp(14px, 1.07vw, 17px);
   font-weight: 500;
@@ -1458,9 +1463,9 @@ dialog::backdrop {
   }
 }
 @media (max-width: 985px) {
+  .storeHeader { --main-height: 70px; }
   .mainNav {
     gap: 18px;
-    height: 70px;
   }
   .actions {
     gap: 5px;
@@ -3353,10 +3358,43 @@ img[src*="/img/duvix-ifp-"] {
   padding: 12px 18px;
   z-index: 80;
 }
-header {
-  box-shadow:
-    0 1px 0 var(--line),
-    0 6px 16px #11152205;
+/* Reserve the full header footprint so changing density never moves the page. */
+@media screen {
+  .storeHeader[data-floating] {
+    height: calc(var(--main-height) + var(--nav-height) + 1px);
+    pointer-events: none;
+  }
+  .storeHeader[data-floating] .headerSurface {
+    position: fixed;
+    inset: 0 0 auto;
+    pointer-events: auto;
+    box-shadow: 0 1px 0 var(--line), 0 8px 24px rgb(8 12 24 / 13%);
+  }
+  .storeHeader[data-compact] .headerSurface {
+    --main-height: 66px;
+    --nav-height: 44px;
+  }
+  .storeHeader .mega {
+    max-height: min(76dvh, calc(100dvh - var(--main-height) - var(--nav-height) - 44px));
+    overscroll-behavior: contain;
+  }
+  .storeHeader[data-floating] .mega {
+    max-height: calc(100dvh - var(--main-height) - var(--nav-height) - 10px);
+  }
+  .storeHeader .searchPop {
+    max-height: min(65dvh, calc(100dvh - 164px));
+    overscroll-behavior: contain;
+  }
+}
+@media screen and (max-width: 760px) {
+  .storeHeader[data-floating] { height: 114px; }
+  .storeHeader[data-compact] .mainNav { padding-block: 0 7px; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .headerSurface { transition: box-shadow .2s ease; }
+  [data-floating] .headerSurface .mainNav, [data-floating] .headerSurface nav {
+    transition: height .18s ease, padding .18s ease;
+  }
 }
 .search:focus-within {
   box-shadow: 0 0 0 3px var(--hover);

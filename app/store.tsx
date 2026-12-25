@@ -217,6 +217,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     [preferences, wants] = state<string[]>([]);
   const swipe = useRef<[number,number]|null>(null);
   const searchBox = useRef<HTMLInputElement>(null),
+    utilityBar = useRef<HTMLDivElement>(null),
     nav = useRef<HTMLElement>(null),
     modal = useRef<HTMLDialogElement>(null),
     timer = useRef<any>(null);
@@ -487,11 +488,28 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       }
     };
     const back = () => visit(routeFromLocation(), false);
-    const scroll = () => up(window.scrollY > 480);
+    // Only pin the shopping rows once the utility bar has cleared the viewport.
+    const bar = utilityBar.current;
+    const header = nav.current;
+    let threshold = 0;
+    const scroll = () => {
+      const y = window.scrollY;
+      header?.toggleAttribute("data-floating", y >= threshold && y > 0);
+      header?.toggleAttribute("data-compact", y >= threshold + 48);
+      up(y > 480);
+    };
+    const measure = () => {
+      threshold = bar ? bar.getBoundingClientRect().bottom + window.scrollY : 0;
+      scroll();
+    };
+    const observer = new ResizeObserver(measure);
+    if (bar) observer.observe(bar);
+    measure();
     document.addEventListener("pointerdown", closeOutside);
     window.addEventListener("keydown", key);
     window.addEventListener("popstate", back);
-    window.addEventListener("scroll", scroll);
+    window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("pageshow", measure);
     const sessionChanged = (e: StorageEvent) => {
       if (e.key === "gitz.account-change") location.reload();
     };
@@ -540,6 +558,8 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       document.removeEventListener("pointerdown", closeOutside);
       window.removeEventListener("keydown", key);
       window.removeEventListener("popstate", back);
+      observer.disconnect();
+      window.removeEventListener("pageshow", measure);
       window.removeEventListener("scroll", scroll);
     };
   }, []);
@@ -1087,7 +1107,8 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     </div>
   );
   const top = (
-    <header ref={nav}>
+    <header ref={nav} className="storeHeader">
+      <div className="headerSurface">
       <div className="wrap mainNav">
         <button
           className="icon hamburger"
@@ -1303,6 +1324,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             </div>
           </div>
         )}
+      </div>
       </div>
     </header>
   );
@@ -3100,7 +3122,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
         </defs>
       </svg>
       <a className="storeSkip" href="#store-content">{tr("Skip to content","Langkau ke kandungan","跳至内容")}</a>
-      <div className="serviceBar">
+      <div className="serviceBar" ref={utilityBar}>
         <div className="wrap">
           <span className="localeMY">
             <span aria-hidden="true">🇲🇾</span>Malaysia <i /> MYR
