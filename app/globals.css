@@ -3370,6 +3370,11 @@ img[src*="/img/duvix-ifp-"] {
     pointer-events: auto;
     box-shadow: 0 1px 0 var(--line), 0 8px 24px rgb(8 12 24 / 13%);
   }
+  .storeHeader[data-floating][data-away] .headerSurface {
+    transform: translateY(calc(-100% - 28px));
+    pointer-events: none;
+    box-shadow: none;
+  }
   .storeHeader[data-compact] .headerSurface {
     --main-height: 66px;
     --nav-height: 44px;
@@ -3391,7 +3396,7 @@ img[src*="/img/duvix-ifp-"] {
   .storeHeader[data-compact] .mainNav { padding-block: 0 7px; }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
-  .headerSurface { transition: box-shadow .2s ease; }
+  .storeHeader[data-floating] .headerSurface { transition: transform .2s ease, box-shadow .2s ease; }
   [data-floating] .headerSurface .mainNav, [data-floating] .headerSurface nav {
     transition: height .18s ease, padding .18s ease;
   }

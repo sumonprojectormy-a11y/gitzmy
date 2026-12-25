@@ -492,8 +492,25 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     const bar = utilityBar.current;
     const header = nav.current;
     let threshold = 0;
+    // Accumulate small scrolls and ignore touch bounce at the page edges.
+    let anchor = window.scrollY;
+    const reveal = () => {
+      header?.removeAttribute("data-away");
+      anchor = window.scrollY;
+    };
     const scroll = () => {
-      const y = window.scrollY;
+      const y = Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
+      const hidden = header?.hasAttribute("data-away");
+      if (y <= threshold + 48 || (hidden && y <= anchor - 6)) {
+        reveal();
+      } else if (!hidden && y >= threshold + 148 && y >= anchor + 16) {
+        if (!header?.querySelector(".drop, .mega, :focus-visible")) {
+          header?.setAttribute("data-away", "");
+        }
+        anchor = y;
+      } else {
+        anchor = hidden ? Math.max(anchor, y) : Math.min(anchor, y);
+      }
       header?.toggleAttribute("data-floating", y >= threshold && y > 0);
       header?.toggleAttribute("data-compact", y >= threshold + 48);
       up(y > 480);
@@ -503,6 +520,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       scroll();
     };
     const observer = new ResizeObserver(measure);
+    header?.addEventListener("focusin", reveal);
     if (bar) observer.observe(bar);
     measure();
     document.addEventListener("pointerdown", closeOutside);
@@ -558,6 +576,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       document.removeEventListener("pointerdown", closeOutside);
       window.removeEventListener("keydown", key);
       window.removeEventListener("popstate", back);
+      header?.removeEventListener("focusin", reveal);
       observer.disconnect();
       window.removeEventListener("pageshow", measure);
       window.removeEventListener("scroll", scroll);
