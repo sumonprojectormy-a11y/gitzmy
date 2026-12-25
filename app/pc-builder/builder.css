@@ -1,0 +1,485 @@
+.pcb {
+  max-width: 1320px;
+  margin: 24px auto 70px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.pcHero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 83% 120%, #ad1024, transparent 45%),
+    linear-gradient(112deg, #121216, #272733);
+  color: white;
+  border-radius: 20px;
+  padding: 34px 4%;
+  margin-bottom: 24px;
+}
+.pcHero span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #ffabb4;
+}
+.pcHero h1 {
+  font-size: clamp(36px, 4vw, 62px);
+  letter-spacing: -0.055em;
+  line-height: 1.15;
+  margin: 8px 0;
+}
+.pcHero b {
+  color: #ff3746;
+}
+.pcHero p {
+  color: #dfdfe5;
+  font-size: 16px;
+  max-width: 70%;
+}
+.pcChip {
+  position: absolute;
+  right: 12%;
+  top: 50%;
+  transform: translateY(-50%) rotate(-28deg) skew(10deg, 6deg);
+  z-index: -1;
+  color: #ff8b90;
+  filter: drop-shadow(0 7px 0 #260414) drop-shadow(0 0 13px #ff233f88);
+}
+.pcChip svg {
+  width: 158px;
+  height: 158px;
+  stroke-width: 0.8;
+}
+.pcChip:before,
+.pcChip:after {
+  content: "";
+  position: absolute;
+  inset: -180px;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 16px,
+    #ff929829 16px 17px
+  );
+  mask-image: radial-gradient(transparent 18%, black 22%, transparent 65%);
+}
+.pcChip:after {
+  transform: rotate(90deg);
+}
+.pcGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(335px, 31%);
+  gap: 24px;
+  align-items: start;
+}
+.pcBox,
+.pcDialog {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+  overflow: hidden;
+  box-shadow: 0 6px 24px #10102806;
+  margin-bottom: 20px;
+}
+.pcb h2,
+.pcFlex,
+.pcTools,
+.pcRow,
+.pcSearch,
+.pcHint strong,
+.pcButtons,
+.pcShare {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pcb h2 {
+  font-size: 19px;
+  letter-spacing: -0.035em;
+  padding: 19px 24px;
+  background: var(--soft);
+  margin: 0;
+}
+.pcb h2 span {
+  color: var(--active);
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+.pcRow,
+.pcOption {
+  padding: 17px 24px;
+  border-top: 1px solid var(--line);
+  gap: 18px;
+}
+.pcIcon {
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  border-radius: 12px;
+  width: 50px;
+  height: 50px;
+  flex: none;
+}
+.pcIcon svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.6;
+}
+.pcb img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  border-radius: 9px;
+  background: white;
+  flex: none;
+}
+.pcInfo,
+.pcOption span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pcInfo strong,
+.pcOption strong {
+  display: block;
+  font-size: 15px;
+}
+.pcb small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.pcInfo b,
+.pcOption b {
+  display: block;
+  margin-top: 5px;
+  color: var(--active);
+}
+.pcInfo select {
+  margin-top: 6px;
+  padding-block: 5px;
+}
+.pcButtons button {
+  min-height: 40px;
+}
+.pcPick {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 16px;
+  color: var(--active);
+  font-weight: 700;
+}
+.pcPick:hover,
+.pcOption:hover:enabled {
+  background: var(--hover);
+}
+.pcb button svg,
+.pcHint svg,
+.pcSearch svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.pcb aside {
+  position: sticky;
+  top: 155px;
+  max-height: calc(100dvh - 175px);
+  overflow: auto;
+  scroll-margin-top: 150px;
+}
+.pcb aside h2,
+.pcFlex,
+.pcTools,
+.pcShare {
+  justify-content: space-between;
+}
+.pcBody {
+  padding: 20px 24px;
+  font-size: 13px;
+}
+.pcFlex {
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.pcFlex b {
+  color: var(--fg);
+  text-align: right;
+}
+.pcProgress {
+  display: flex;
+  gap: 5px;
+  margin: 10px 0 20px;
+}
+.pcProgress i {
+  height: 5px;
+  flex: 1;
+  background: var(--line);
+  border-radius: 6px;
+}
+.pcProgress .ok {
+  background: var(--brand);
+}
+.pcPrice {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  font-weight: 700;
+}
+.pcPrice strong {
+  display: block;
+  font-size: 31px;
+  letter-spacing: -0.04em;
+}
+.pcLimit input {
+  width: 50%;
+  padding: 8px 12px;
+  text-align: right;
+}
+.pcHint {
+  margin: 16px 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.pcHint strong {
+  gap: 6px;
+  color: var(--fg);
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+.pcHint svg {
+  color: var(--green);
+}
+.pcAction,
+.pcFloat {
+  width: 100%;
+  background: var(--brand);
+  color: white;
+  font-weight: 700;
+  font-size: 15px;
+  border-radius: 11px;
+  min-height: 48px;
+}
+.pcAction:hover:enabled,
+.pcFloat:hover {
+  background: #b00410;
+  color: white;
+}
+.buyParts {
+  background: var(--fg);
+  color: var(--bg);
+  margin-top: 8px;
+}
+.pcTools {
+  margin-top: 16px;
+  gap: 6px;
+}
+.pcTools button {
+  min-height: 36px;
+  gap: 5px;
+}
+.pcShare {
+  margin: 0 0 18px;
+}
+.pcShare a,
+.pcb .over {
+  color: var(--active);
+}
+.pcDialog {
+  position: fixed;
+  margin: auto;
+  width: min(610px, 94vw);
+  max-height: 86dvh;
+  overscroll-behavior: contain;
+}
+.pcDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.pcDialog h2 {
+  background: none;
+  padding: 0 0 18px;
+}
+.pcHead {
+  padding: 20px;
+}
+.pcHead button {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+}
+.pcSearch input {
+  flex: 1;
+  font-size: 16px;
+}
+.pcResults {
+  overflow: auto;
+  padding-bottom: 10px;
+}
+.pcResults p {
+  padding: 22px;
+}
+.pcOption {
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+}
+.pcOption > svg:first-child {
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+}
+.pcOption:disabled {
+  opacity: 0.66;
+}
+.pcFloat {
+  display: none;
+}
+body:has(.pcDialog[open]) {
+  overflow: hidden;
+}
+@media (max-width: 960px) {
+  .pcGrid {
+    display: block;
+  }
+  .pcb aside {
+    position: static;
+    max-height: none;
+  }
+  .pcFloat {
+    display: flex;
+    position: sticky;
+    bottom: 14px;
+    box-shadow: 0 5px 20px #0003;
+    width: auto;
+    padding: 0 18px;
+    margin: auto;
+    z-index: 4;
+  }
+  .pcChip {
+    right: 6%;
+  }
+}
+@media (max-width: 620px) {
+  .pcb {
+    margin-top: 14px;
+  }
+  .pcHero {
+    padding: 22px 18px;
+    margin-bottom: 14px;
+  }
+  .pcHero p {
+    font-size: 13px;
+    max-width: 74%;
+  }
+  .pcHero span {
+    font-size: 9px;
+  }
+  .pcChip {
+    right: -14px;
+  }
+  .pcChip svg {
+    width: 108px;
+    height: 108px;
+  }
+  .pcRow,
+  .pcOption,
+  .pcb section h2 {
+    padding: 15px 13px;
+    gap: 10px;
+  }
+  .pcPick {
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .pcIcon,
+  .pcb img {
+    width: 38px;
+    height: 38px;
+  }
+  .pcButtons {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pcInfo strong,
+  .pcOption strong {
+    font-size: 14px;
+  }
+  .pcHead {
+    padding: 14px;
+  }
+  .pcSearch svg {
+    display: none;
+  }
+  .pcFloat {
+    bottom: 76px;
+    font-size: 13px;
+  }
+}
+@media print {
+  .pcb {
+    width: 100%;
+    margin: 0;
+  }
+  .pcHero {
+    background: none;
+    color: black;
+    padding: 0;
+  }
+  .pcHero span {
+    color: black;
+  }
+  .pcHero p,
+  .pcChip,
+  .pcRow:not(.filled),
+  .pcTools,
+  .pcLimit,
+  .pcShare,
+  .pcb input,
+  .pcProgress,
+  .pcIcon,
+  .pcButtons {
+    display: none;
+  }
+  .pcGrid {
+    display: block;
+  }
+  .pcb aside {
+    max-height: none;
+    position: static;
+  }
+  .pcb section:not(:has(.filled)) {
+    display: none;
+  }
+  .pcRow,
+  .pcb h2,
+  .pcBody {
+    padding: 6px 12px;
+    break-inside: avoid;
+  }
+  .pcInfo {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .pcInfo b {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .pcBox {
+    overflow: visible;
+    box-shadow: none;
+  }
+  .pcBody > .pcFlex {
+    display: none;
+  }
+}
+.pcShare a {
+  white-space: nowrap;
+}
+.pcOption:focus-visible {
+  outline-offset: -4px;
+}

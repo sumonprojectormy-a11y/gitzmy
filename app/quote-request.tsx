@@ -21,6 +21,7 @@ type Props = {
   loc: (s: string) => string;
   all: Product[];
   initial: Line[];
+  initialMessage?: string;
   account: { name?: string; email?: string };
   home: () => void;
 };
@@ -30,6 +31,7 @@ export default function QuoteRequest({
   loc,
   all,
   initial,
+  initialMessage,
   account,
   home,
 }: Props) {
@@ -497,6 +499,7 @@ export default function QuoteRequest({
                 <textarea
                   required
                   name="message"
+                  defaultValue={initialMessage}
                   rows={4}
                   maxLength={1500}
                   placeholder={t(

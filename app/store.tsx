@@ -98,6 +98,9 @@ import {
 import { ProjectorFinder, type Projection } from "./projection";
 import { projectorMatches } from "@/lib/projectors";
 
+import dynamic from "next/dynamic";
+import { Cpu } from "lucide-react";
+const PCBuilder = dynamic(() => import("./pc-builder/builder"));
 import QuoteRequest from "./quote-request";
 
 type Alert = { id: string; stock: number; price: number };
@@ -182,6 +185,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     [notice, say] = state(""),
     [option, selectOption] = state(""),
     [qty, quantity] = state(1),
+    [pcNote, setPcNote] = state(""),
     [quoteSeed, seedQuote] = state<Line[] | null>(null),
     [guide, article] = state(0),
     [busy, sending] = state(false),
@@ -328,6 +332,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   function toggled(name: string) {
     popup(pop === name ? "" : name);
   }
+  const pcTitle = tr("PC Builder","Pembina PC","自选装机");
   const home = route === "/",
     p = useMemo(
       () =>
@@ -382,7 +387,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     search("");
     quantity(1);
     selectOption("");
-    if (next !== "/request-a-quote") seedQuote(null);
+    if (next !== "/request-a-quote") {seedQuote(null);setPcNote("")}
     setRoute(next);
     pickPhoto("");
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -1229,6 +1234,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             <ChevronDown className="tiny" />
           </button>
           <i />
+          <a className="row pcNav" href="/pc-builder"><Cpu/>{pcTitle}</a>
           {cats.slice(0, 8).map((c, i) => (
             <a
               key={i}
@@ -1384,6 +1390,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   );
   const main = (
     <>
+      <a href="/pc-builder" className="wrap pcMobile"><Cpu/>{pcTitle}<ChevronRight/></a>
       {hero}
       <Shortcuts
         titles={[laptopTitle, projectorTitle, budgetTitle, setupTitle]}
@@ -2920,6 +2927,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           "quotes",
           <ClipboardList />,
         )}{" "}
+        <a className="menuButton" href="/pc-builder"><Cpu/>{pcTitle}<ChevronRight/></a>
         {menuButton(laptopTitle, "finder", <Laptop />)}
         {menuButton(projectorTitle, "projectors", <Projector />)}
         {menuButton(biz, "Quotation", <BriefcaseBusiness />)}
@@ -3092,10 +3100,28 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       </div>
       {top}
       <main>
-        {route === "/request-a-quote" ? (
+        {route.split("?")[0] === "/pc-builder" ? (
+          <PCBuilder all={all} tr={tr}
+            quote={(lines,note)=>{setPcNote(note);seedQuote(lines);visit("/request-a-quote")}}
+            cart={(lines)=>{
+              const next=cart.map(l=>({...l}));
+              for(const l of lines){
+                const v=find(l.id);
+                if(!v || reference(v) || count(l.id)+lines.filter(y=>y.id===l.id).reduce((n,y)=>n+y.qty,0)>v.stock){
+                  toast(tr("Stock limit reached","Stok terhad","已达库存上限"));
+                  return;
+                }
+                const existing=next.find(y=>y.id===l.id && y.option===l.option);
+                if(existing) existing.qty+=l.qty;
+                else next.push({...l});
+              }
+              setCart(next);open("cart");
+            }}
+          />
+        ) : route === "/request-a-quote" ? (
           ready || quoteSeed ? <QuoteRequest
             key={quoteSeed === cart ? "cart" : quoteSeed === quotation ? "list" : "quote"}
-            all={all} initial={quoteSeed ?? (quotation.length ? quotation : cart)}
+            all={all} initialMessage={pcNote} initial={quoteSeed ?? (quotation.length ? quotation : cart)}
             tr={tr} loc={loc} account={account} home={() => visit("/")}
           /> : <div className="wrap rqLoading" role="status">{tr("Loading…","Memuatkan…","加载中…")}</div>
         ) : route === "/dealer" ? (
