@@ -100,6 +100,8 @@ import { projectorMatches } from "@/lib/projectors";
 
 import dynamic from "next/dynamic";
 import { Cpu } from "lucide-react";
+import { Sparkles as AdvisorIcon, Gift as RewardsIcon } from "lucide-react";
+const Services = dynamic(() => import("./services"));
 const PCBuilder = dynamic(() => import("./pc-builder/builder"));
 import QuoteRequest from "./quote-request";
 
@@ -332,6 +334,12 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   function toggled(name: string) {
     popup(pop === name ? "" : name);
   }
+  const services = [
+    {url:"/assistant",title:tr("AI shopping assistant","Pembantu beli-belah AI","AI 购物助手"),icon:<AdvisorIcon/>},
+    {url:"/business",title:tr("Business purchasing","Pembelian perniagaan","企业采购"),icon:<BriefcaseBusiness/>},
+    {url:"/rewards",title:tr("GITZ Rewards","Ganjaran GITZ","GITZ 会员奖励"),icon:<RewardsIcon/>}
+  ];
+  const serviceMenu = services.map(s=><a className="menuButton" key={s.url} href={s.url}>{s.icon}{s.title}<ChevronRight/></a>);
   const pcTitle = tr("PC Builder","Pembina PC","自选装机");
   const home = route === "/",
     p = useMemo(
@@ -1396,6 +1404,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
         titles={[laptopTitle, projectorTitle, budgetTitle, setupTitle]}
         open={open}
       />
+      <div className="wrap gzHome">{services.map(s=><a key={s.url} href={s.url}>{s.icon}<span>{s.title}</span><ChevronRight/></a>)}</div>
       <section className="block wrap cats">
         <div className="sectionHead">
           <h2>{tr("Shop by Category", "Beli Ikut Kategori", "按类别选购")}</h2>
@@ -2646,6 +2655,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       {menuButton(track, "track", <Truck />)}
       {menuButton(wishTitle, "wish", <Heart />)}
       {menuButton(biz, "Quotation", <Building2 />)}
+      {serviceMenu}
       {dealerEntry}
       {menuButton(
         tr("Business account", "Akaun perniagaan", "企业账户"),
@@ -2931,7 +2941,8 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
         {menuButton(laptopTitle, "finder", <Laptop />)}
         {menuButton(projectorTitle, "projectors", <Projector />)}
         {menuButton(biz, "Quotation", <BriefcaseBusiness />)}
-        {dealerEntry}
+        {serviceMenu}
+      {dealerEntry}
         {menuButton(compareText, "compare", <Scale />)}
         {menuButton(track, "track", <Truck />)}
         <button className="menuButton active" onClick={() => visit("/?deals")}>
@@ -3100,7 +3111,10 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       </div>
       {top}
       <main>
-        {route.split("?")[0] === "/pc-builder" ? (
+        {services.some(s=>s.url===route.split("?")[0]) ? (
+          <Services route={route.split("?")[0]} all={all} tr={tr} account={account} login={()=>open("account")}
+            quote={(lines,note)=>{setPcNote(note);seedQuote(lines);visit("/request-a-quote")}}/>
+        ) : route.split("?")[0] === "/pc-builder" ? (
           <PCBuilder all={all} tr={tr}
             quote={(lines,note)=>{setPcNote(note);seedQuote(lines);visit("/request-a-quote")}}
             cart={(lines)=>{

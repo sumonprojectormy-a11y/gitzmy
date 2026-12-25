@@ -1,0 +1,307 @@
+.gz {
+  margin: 24px auto 85px;
+  max-width: 1280px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.gzHero,
+.gzCard {
+  background:
+    radial-gradient(ellipse at 95% 120%, #cc1027, transparent 53%),
+    linear-gradient(125deg, #121214, #272735);
+  border-radius: 20px;
+  color: white;
+  padding: clamp(24px, 4vw, 50px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.gzHero:before,
+.gzCard:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 19px,
+    #ffffff0b 20px 21px
+  );
+  mask-image: linear-gradient(90deg, transparent, black);
+  z-index: -1;
+}
+.gzHero > svg {
+  width: 110px;
+  height: 110px;
+  float: right;
+  stroke-width: 1;
+  color: #ffbec4;
+  transform: rotate(-10deg);
+}
+.gzHero h1 {
+  font-size: clamp(30px, 4vw, 56px);
+  letter-spacing: -0.05em;
+}
+.gzHero p {
+  color: #eee;
+  margin-top: 10px;
+}
+.gzTabs,
+.gzChips,
+.gz form,
+.gzItem,
+.gzLine > div,
+.gzCard > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gzTabs,
+.gzChips {
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.gzTabs a,
+.gzChips button,
+.gzOutline,
+.gzMain {
+  padding: 11px 15px;
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.gzTabs [aria-current],
+.gzOutline:hover,
+.gzChips button:hover {
+  background: var(--hover);
+  color: var(--active);
+}
+.gzGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.gzBox {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(16px, 2vw, 28px);
+  margin-bottom: 18px;
+  box-shadow: 0 8px 35px #00000006;
+  overflow-wrap: anywhere;
+}
+.gzBox h2 {
+  font-size: 21px;
+  margin-bottom: 16px;
+}
+.gzBox p,
+.gzBox label {
+  display: block;
+  color: var(--muted);
+  margin: 14px 0;
+  font-size: 14px;
+}
+.gzBox input:not([type="checkbox"]) {
+  width: 100%;
+  font-size: 16px;
+}
+.gzMain {
+  background: var(--brand);
+  color: white;
+  border: none;
+  width: 100%;
+  min-height: 46px;
+}
+.gzMain:enabled:hover {
+  background: #b80516;
+  color: white;
+}
+.gz form button {
+  width: auto;
+}
+.gz form {
+  margin-bottom: 18px;
+}
+.gzBox button svg {
+  width: 17px;
+  height: 17px;
+}
+.gzIntro {
+  text-align: center;
+  padding: 44px 7%;
+  background: var(--soft);
+  border-radius: 14px;
+}
+.gzIntro > svg,
+.gzLink,
+.gzIntro a {
+  color: var(--active);
+  margin: 16px 0;
+  display: inline-block;
+  font-weight: 700;
+}
+.gzItem,
+.gzLine {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.gzItem img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  background: white;
+  border-radius: 10px;
+}
+.gzItem > div {
+  flex: 1;
+  min-width: 0;
+}
+.gzItem a {
+  font-weight: 700;
+}
+.gzItem b,
+.gzLine b {
+  display: block;
+  color: var(--active);
+  margin-top: 5px;
+}
+.gzLine > div,
+.gzItem select,
+.gzSide .gzOutline {
+  margin-top: 10px;
+}
+.gzLine input {
+  max-width: 85px;
+}
+.gzLine button {
+  margin-left: auto;
+  min-width: 36px;
+  height: 40px;
+}
+.gzSide .gzOutline {
+  width: 100%;
+}
+.gzCard {
+  display: grid;
+  gap: 12px;
+  padding: clamp(20px, 4vw, 42px);
+  margin-bottom: 22px;
+}
+.gzCard > div {
+  font-size: 22px;
+  font-weight: 700;
+  justify-content: space-between;
+  margin-bottom: 40px;
+}
+.gzCard strong {
+  font-size: clamp(18px, 3vw, 32px);
+}
+.gzCard code {
+  user-select: all;
+  font-size: clamp(13px, 2vw, 19px);
+}
+@media (max-width: 850px) {
+  .gzGrid {
+    display: block;
+  }
+  .gzHero > svg {
+    width: 50px;
+    height: 50px;
+  }
+  .gzTabs a,
+  .gzChips button,
+  .gzOutline {
+    font-size: 13px;
+    padding: 9px;
+  }
+  .gzItem {
+    flex-wrap: wrap;
+  }
+  .gzItem img {
+    width: 48px;
+    height: 48px;
+  }
+  .gzItem > div {
+    flex-basis: 60%;
+  }
+  .gzItem button {
+    margin-left: auto;
+  }
+  .gzTabs {
+    gap: 6px;
+  }
+  .gzHero p {
+    font-size: 14px;
+  }
+
+  .gzSide {
+    scroll-margin-top: 150px;
+  }
+}
+@media print {
+  .gzFind,
+  .gzSide > section + section,
+  .gzTabs,
+  .gzHero > svg,
+  .gzChips {
+    display: none;
+  }
+  .gzGrid {
+    display: block;
+  }
+  .gzHero {
+    background: white;
+    color: black;
+    padding: 10px;
+  }
+  .gzHero p {
+    display: none;
+  }
+  .gzLine {
+    break-inside: avoid;
+  }
+}
+
+.gzWhy {
+  background: var(--soft);
+  padding: 9px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-top: 8px;
+}
+.gzWhy strong {
+  color: var(--active);
+}
+.gzJump {
+  display: none;
+}
+@media screen and (max-width: 850px) {
+  .gzJump {
+    display: flex;
+    position: sticky;
+    bottom: 72px;
+    z-index: 3;
+    border-radius: 14px;
+    background: var(--fg);
+    color: var(--bg);
+    padding: 13px 22px;
+    margin: 12px auto 0;
+    font-weight: 700;
+    box-shadow: 0 6px 16px #0003;
+  }
+  .gzItem button {
+    min-height: 40px;
+  }
+  .gzItem {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .gzItem > div {
+    grid-column: 2;
+  }
+  .gzItem button {
+    grid-column: 2;
+    margin: 0;
+  }
+}
+.gzItem img[hidden]{display:none}

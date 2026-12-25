@@ -119,6 +119,7 @@ export async function POST(req: Request) {
       attachment = saved.url;
     }
     const ticket = {
+      requestedBy: (await identity()).user?.userId ?? null,
       id,
       created,
       status: "New",

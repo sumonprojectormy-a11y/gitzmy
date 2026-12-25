@@ -3333,3 +3333,10 @@ img[src*="/img/duvix-ifp-"] {
 @media(min-width:761px) and (max-width:1100px){.navLine a:nth-last-child(3){display:none}}
 @media(min-width:761px) and (max-width:880px){.navLine a:nth-last-child(5){display:none}}
 @media(max-width:760px){.pcMobile{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}.pcMobile svg{width:18px}.pcMobile svg:last-child{margin-left:auto}}
+
+.gzHome{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.gzHome a{display:flex;align-items:center;gap:12px;padding:18px;border-radius:14px;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--soft)}
+.gzHome a:hover{background:var(--hover)}
+.gzHome svg:first-child{color:var(--active);flex:none}
+.gzHome svg:last-child{margin-left:auto;width:16px}
+@media(max-width:760px){.gzHome{gap:6px}.gzHome a{padding:12px 4px;flex-direction:column;text-align:center;font-size:12px;gap:7px}.gzHome svg:last-child{display:none}}
