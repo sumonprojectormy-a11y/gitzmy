@@ -3143,3 +3143,41 @@ img[src*="/img/duvix-ifp-"] {
     font-size: 11px;
   }
 }
+
+/* Blend white studio photos into the light side of each product banner. */
+.slide.productSpot {
+  --tint: #9adfff;
+  --ink: #062840;
+  background: radial-gradient(ellipse 46% 150% at 76% 42%, white 12%, var(--tint) 43%, var(--ink) 71%, #060b15 100%);
+}
+.slide.tabletSpot { --tint: #e4bdff; --ink: #311950; }
+.slide.phoneSpot { --tint: #bcf5e9; --ink: #093635; }
+.spotImage {
+  position: absolute;
+  inset: 2% 4% 4% 56%;
+  mix-blend-mode: multiply;
+}
+.spotImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.productSpot .overline strong { font-size: 1.35em; }
+.productSpot .heroCopy { max-width: 54%; }
+.productSpot h1 { font-size: clamp(31px, 3.85vw, 68px); }
+.hero:has(.productSpot.shown) .arrows button { background: #091329ba; }
+@media (max-width: 760px) {
+  .slide.productSpot {
+    background: radial-gradient(ellipse 88% 42% at 50% 70%, white 13%, var(--tint) 53%, var(--ink) 77%, #060b15 100%);
+  }
+  .spotImage { inset: 44% 3% 6%; }
+  .productSpot .heroCopy { max-width: 100%; }
+  .productSpot h1 { font-size: clamp(25px, 7.2vw, 43px); }
+  .productSpot .heroAction { flex-wrap: wrap; gap: 8px; }
+  .hero:has(.productSpot.shown) .dots { background: #091329cc; border-radius: 20px; padding-inline: 10px; }
+}
+@media (max-width: 400px) {
+  .productSpot .heroAction button { padding-inline: 14px; font-size: 13px; }
+  .productSpot .heroAction span { font-size: 11px; background: #080e1bf2; border-radius: 16px; padding: 5px 8px; }
+  .productSpot .heroAction b { font-size: 13px; }
+}

@@ -62,7 +62,6 @@ import {
   catUrl,
   parseSpecs,
   productUrl,
-  slides,
   image as productImage,
   money,
   whatsapp,
@@ -258,6 +257,21 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     [all, lang],
   );
   const searchFor = (v: Product, q: string) => isMatch(v, q, index.get(v.id)!);
+  const slides = [
+    ["laptop", "rog", "ASUS", tr("Republic of Gamers", "Republic of Gamers", "玩家国度"),
+      "ROG Zephyrus G16", "Intel® Core™ Ultra 9  ·  GeForce RTX™ 5070  ·  16″ OLED"],
+    ["ref-pd-7621", "panel", "Hikvision", "DS-D5B86RB/FP",
+      tr("Interactive Flat Panel", "Panel Interaktif", "交互智能平板"),
+      tr("86″ 4K Android display · Optional mobile stand", "Paparan Android 4K 86″ · Kaki beroda pilihan", "86 英寸 4K 安卓大屏 · 可选移动支架")],
+    ["headphones", "audio", "SONY", tr("Wireless Audio", "Audio tanpa wayar", "无线音频"),
+      "WH-1000XM5", tr("Wireless noise cancelling headphones", "Fon kepala tanpa wayar dengan pembatalan hingar", "无线降噪耳机")],
+    ["ref-0bfe973c190a", "tabletSpot", "Apple", "M4",
+      "iPad Air", "11″  ·  Wi-Fi  ·  128 GB"],
+    ["laser", "cinema", "EPSON", tr("Home Cinema", "Pawagam rumah", "家庭影院"),
+      "EpiqVision LS800", tr("Ultra short throw laser projection", "Projektor laser ultra jarak dekat", "超短焦激光投影")],
+    ["ref-c76ebe69dc8e", "phoneSpot", "Samsung", "5G",
+      "Galaxy S26", "12 GB RAM  ·  512 GB"],
+  ];
   const unknownPrice = tr("Price on request", "Minta harga", "价格请咨询");
   const indicative = tr("Guide price", "Harga panduan", "参考价");
   const rate = (v: Product) => (v.price ? money(v.price) : unknownPrice);
@@ -1245,15 +1259,16 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     >
       {slides.map(([id, banner, make, series, title, subtitle], i) => {
         const v = find(id);
+        const spotlight = banner === "panel" || banner === "tabletSpot" || banner === "phoneSpot";
         return (
           <div
             key={id}
             aria-hidden={i !== slide}
-            className={"slide " + banner + (i === slide ? " shown" : "")}
+            className={"slide " + (spotlight ? "productSpot " : "") + banner + (i === slide ? " shown" : "")}
           >
-            <div className="scene">
+            <div className={spotlight ? "spotImage" : "scene"}>
               <img
-                src={image(banner)}
+                src={image(spotlight ? v.img : banner)}
                 alt=""
                 fetchPriority={i === 0 ? "high" : "auto"}
               />
@@ -1261,44 +1276,20 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             <div className="wrap heroWrap">
               <div className="heroCopy">
                 <div className="overline">
-                  <img
-                    className="make"
-                    src={"/brands/" + make.toLowerCase() + ".svg"}
-                    alt={make}
-                  />
+                  {spotlight ? <strong>{make}</strong> : (
+                    <img className="make" src={"/brands/" + make.toLowerCase() + ".svg"} alt={make} />
+                  )}
                   <i />
-                  {
-                    [
-                      tr(series, "Republic of Gamers", "玩家国度"),
-                      tr(series, "Audio tanpa wayar", "无线音频"),
-                      tr(series, "Pawagam rumah", "家庭影院"),
-                    ][i]
-                  }
+                  {series}
                 </div>
                 <h1>{title}</h1>
-                <p>
-                  {
-                    [
-                      subtitle,
-                      tr(
-                        subtitle,
-                        "Fon kepala tanpa wayar dengan pembatalan hingar",
-                        "无线降噪耳机",
-                      ),
-                      tr(
-                        subtitle,
-                        "Projektor laser ultra jarak dekat",
-                        "超短焦激光投影",
-                      ),
-                    ][i]
-                  }
-                </p>
+                <p>{subtitle}</p>
                 <div className="row heroAction">
                   <button tabIndex={i === slide ? 0 : -1} onClick={() => go(v)}>
-                    {next}
+                    {spotlight ? tr("View details", "Lihat butiran", "查看详情") : next}
                   </button>
                   <span>
-                    {tr("From", "Dari", "起价")} <b>{rate(v)}</b>
+                    {!!v.price && (reference(v) ? indicative : tr("From", "Dari", "起价"))} <b>{rate(v)}</b>
                   </span>
                 </div>
               </div>

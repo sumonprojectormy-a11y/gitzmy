@@ -305,32 +305,6 @@ export type Order = {
   reply: string;
   details: { [k: string]: any };
 };
-export const slides = [
-  [
-    "laptop",
-    "rog",
-    "ASUS",
-    "Republic of Gamers",
-    "ROG Zephyrus G16",
-    "Intel® Core™ Ultra 9  ·  GeForce RTX™ 5070  ·  16″ OLED",
-  ],
-  [
-    "headphones",
-    "audio",
-    "SONY",
-    "Wireless Audio",
-    "WH-1000XM5",
-    "Wireless noise cancelling headphones",
-  ],
-  [
-    "laser",
-    "cinema",
-    "EPSON",
-    "Home Cinema",
-    "EpiqVision LS800",
-    "Ultra short throw laser projection",
-  ],
-];
 export const slug = (s: string) =>
   s
     .toLowerCase()
