@@ -4,7 +4,6 @@ export const metadata: Metadata = {
   title: "GITZ.my | Electronics, IT & AV Malaysia",
   description:
     "Explore laptops, PC components, audio, projectors and technology solutions at GITZ.my Malaysia.",
-  robots: { index: true, follow: true, "max-image-preview": "large" },
   icons: { icon: "/gitz-icon.svg" },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {

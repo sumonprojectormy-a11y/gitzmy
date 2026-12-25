@@ -62,7 +62,7 @@ export function meta(path: string, p?: Product, category = -1, page = 1) {
   const url = origin + path;
   const photo = p && p.img && !illustration(p) && !p.img.startsWith("duvix-ifp-") && p.img !== "retail-package" ? origin + image(p.img) : undefined;
   const images = [photo || origin + "/brands/gitz.webp"];
-  return {title, description, alternates:{canonical:url},
+  return {title, description, robots:{index:true,follow:true,"max-image-preview":"large" as const}, alternates:{canonical:url},
     openGraph:{type:"website" as const,siteName:"GITZ.my",locale:"en_MY",url,title,description,images},
     twitter:{card:"summary" as const,title,description,images}};
 }
