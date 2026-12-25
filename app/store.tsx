@@ -1160,6 +1160,20 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             </div>
           )}
         </form>
+        <button
+          type="button"
+          className="btn headerQuote"
+          aria-haspopup="dialog"
+          aria-label={quote}
+          onClick={() => {
+            choose(p?.id || (quotation.length ? "@list" : ""));
+            open("Quotation");
+          }}
+        >
+          <FileText aria-hidden="true" />
+          <span>{quote}</span>
+          <span>{tr("Get quote", "Sebut harga", "索取报价")}</span>
+        </button>
         <div className="actions">
           {language}
           {themeButton}
@@ -2966,7 +2980,32 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     checkout: [tr("Checkout", "Daftar keluar", "结账"), form],
     track: [track, form],
     receipt: [tr("Reference details", "Butiran rujukan", "详情"), rec],
-    Quotation: [quote, form],
+    Quotation: [
+      quote,
+      panel === "Quotation" && <>
+        <a
+          className="btn wide liveQuote"
+          target="_blank"
+          rel="noreferrer"
+          href={whatsapp(
+            [
+              tr(
+                "Hello GITZ.my, I’d like a quotation.",
+                "Salam GITZ.my, saya ingin meminta sebut harga.",
+                "您好 GITZ.my，我想索取报价。",
+              ),
+              ...lines.map((l) =>
+                [l.qty + " × " + find(l.id).name, loc(l.option)].filter(Boolean).join(" · "),
+              ),
+            ].join("\n"),
+          )}
+        >
+          <MessageCircle aria-hidden="true" />
+          {tr("Request via WhatsApp", "Minta melalui WhatsApp", "通过 WhatsApp 询价")}
+        </a>
+        {form}
+      </>,
+    ],
     Question: [tr("Ask a question", "Tanya soalan", "提问"), form],
     Review: [tr("Review", "Ulasan", "商品评价"), form],
     "Business account": [
