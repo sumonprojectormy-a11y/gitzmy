@@ -98,6 +98,8 @@ import {
 import { ProjectorFinder, type Projection } from "./projection";
 import { projectorMatches } from "@/lib/projectors";
 
+import QuoteRequest from "./quote-request";
+
 type Alert = { id: string; stock: number; price: number };
 type Account = {
   name?: string;
@@ -180,7 +182,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     [notice, say] = state(""),
     [option, selectOption] = state(""),
     [qty, quantity] = state(1),
-    [selected, choose] = state(""),
+    [quoteSeed, seedQuote] = state<Line[] | null>(null),
     [guide, article] = state(0),
     [busy, sending] = state(false),
     [error, fail] = state(""),
@@ -315,9 +317,9 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => say(""), 2800);
   }
-  function open(name = "") {
+  function open(name = ""): void {
     if (name === "brands") brandQuery("");
-    if (name !== "Quotation") choose("");
+    if (name === "Quotation") return requestQuote();
     fail("");
     popup("");
     show(name);
@@ -361,6 +363,17 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     filterSpec("");
     expand(false);
   }
+  function requestQuote(source: "auto" | "cart" | "list" = "auto") {
+    if (route === "/request-a-quote" && source === "auto") {
+      open();
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    seedQuote(source === "cart" ? cart : source === "list" ? quotation :
+      p ? [{ id: p.id, option: option || p.options.split("|")[0], qty }] :
+      quotation.length ? quotation : cart);
+    visit("/request-a-quote");
+  }
   function visit(next: string, push = true) {
     if (push && location.pathname + location.search !== next)
       window.history.pushState({}, "", next);
@@ -369,6 +382,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     search("");
     quantity(1);
     selectOption("");
+    if (next !== "/request-a-quote") seedQuote(null);
     setRoute(next);
     pickPhoto("");
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -427,7 +441,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     setAlerts(read("guest.alerts"));
     seen(read("recent"));
     comparing(read("compare").filter(find));
-    if (location.search) visit(location.pathname + location.search, false);
+    if (location.search && location.pathname !== "/request-a-quote") visit(location.pathname + location.search, false);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) pause(true);
     const closeOutside = (e: Event) => {
       if (!nav.current?.contains(e.target as Node)) popup("");
@@ -445,7 +459,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
         searchBox.current?.focus();
       }
     };
-    const back = () => visit(location.pathname + location.search, false);
+    const back = () => visit(location.pathname === "/request-a-quote" ? location.pathname : location.pathname + location.search, false);
     const scroll = () => up(window.scrollY > 480);
     document.addEventListener("pointerdown", closeOutside);
     window.addEventListener("keydown", key);
@@ -1160,20 +1174,20 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             </div>
           )}
         </form>
-        <button
-          type="button"
+        <a
+          href="/request-a-quote"
           className="btn headerQuote"
-          aria-haspopup="dialog"
           aria-label={quote}
-          onClick={() => {
-            choose(p?.id || (quotation.length ? "@list" : ""));
-            open("Quotation");
+          onClick={(e) => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            requestQuote();
           }}
         >
           <FileText aria-hidden="true" />
           <span>{quote}</span>
           <span>{tr("Get quote", "Sebut harga", "索取报价")}</span>
-        </button>
+        </a>
         <div className="actions">
           {language}
           {themeButton}
@@ -1489,7 +1503,6 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           <button
             className="btn"
             onClick={() => {
-              choose("");
               open("Quotation");
             }}
           >
@@ -2009,7 +2022,6 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             <button
               className="btn grow outline"
               onClick={() => {
-                choose(p.id);
                 open("Quotation");
               }}
             >
@@ -2200,20 +2212,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       </div>
     </>
   );
-  const lines =
-    panel === "Quotation" && selected === "@list"
-      ? quotation
-      : panel === "Quotation" && selected
-        ? [
-            {
-              id: selected,
-              qty,
-              option:
-                (p?.id === selected && option) ||
-                find(selected).options.split("|")[0],
-            },
-          ]
-        : cart;
+  const lines = cart;
   function setLine(i: number, n: number) {
     setCart(
       cart.flatMap((l, j) => (i !== j ? [l] : n ? [{ ...l, qty: n }] : [])),
@@ -2274,8 +2273,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       <button
         className="btn outline wide"
         onClick={() => {
-          choose("");
-          open("Quotation");
+          requestQuote("cart");
         }}
       >
         {quote}
@@ -2600,7 +2598,6 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     <button
       className="menuButton"
       onClick={() => {
-        choose("");
         open(id);
       }}
     >
@@ -2868,11 +2865,10 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           <button
             className="btn outline wide"
             onClick={() => {
-              choose("@list");
-              open("Quotation");
+              requestQuote("list");
             }}
           >
-            {tr("Test quote form", "Uji borang sebut harga", "测试报价表单")}
+            {quote}
           </button>
           <button className="textBtn" onClick={() => open()}>
             {tr("Continue shopping", "Teruskan membeli-belah", "继续购物")}
@@ -2980,32 +2976,6 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     checkout: [tr("Checkout", "Daftar keluar", "结账"), form],
     track: [track, form],
     receipt: [tr("Reference details", "Butiran rujukan", "详情"), rec],
-    Quotation: [
-      quote,
-      panel === "Quotation" && <>
-        <a
-          className="btn wide liveQuote"
-          target="_blank"
-          rel="noreferrer"
-          href={whatsapp(
-            [
-              tr(
-                "Hello GITZ.my, I’d like a quotation.",
-                "Salam GITZ.my, saya ingin meminta sebut harga.",
-                "您好 GITZ.my，我想索取报价。",
-              ),
-              ...lines.map((l) =>
-                [l.qty + " × " + find(l.id).name, loc(l.option)].filter(Boolean).join(" · "),
-              ),
-            ].join("\n"),
-          )}
-        >
-          <MessageCircle aria-hidden="true" />
-          {tr("Request via WhatsApp", "Minta melalui WhatsApp", "通过 WhatsApp 询价")}
-        </a>
-        {form}
-      </>,
-    ],
     Question: [tr("Ask a question", "Tanya soalan", "提问"), form],
     Review: [tr("Review", "Ulasan", "商品评价"), form],
     "Business account": [
@@ -3122,7 +3092,13 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       </div>
       {top}
       <main>
-        {route === "/dealer" ? (
+        {route === "/request-a-quote" ? (
+          ready || quoteSeed ? <QuoteRequest
+            key={quoteSeed === cart ? "cart" : quoteSeed === quotation ? "list" : "quote"}
+            all={all} initial={quoteSeed ?? (quotation.length ? quotation : cart)}
+            tr={tr} loc={loc} account={account} home={() => visit("/")}
+          /> : <div className="wrap rqLoading" role="status">{tr("Loading…","Memuatkan…","加载中…")}</div>
+        ) : route === "/dealer" ? (
           <DealerPortal
             tr={tr}
             lang={lang}
@@ -3188,7 +3164,6 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             <b>{biz}</b>
             <button
               onClick={() => {
-                choose("");
                 open("Quotation");
               }}
             >
