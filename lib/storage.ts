@@ -4,7 +4,8 @@ import { join, resolve, sep } from "node:path";
 // Keep database files and uploads out of the web root. A deployment may supply
 // a persistent private directory shared by builds on the same machine.
 export function dataDirectory() {
-  const custom = process.env.GITZ_DATA_DIR?.trim();
+  const custom = process.env.GITZ_DATA_DIR?.trim() ||
+    (process.env.VERCEL_ENV === "preview" ? "/tmp/gitz-preview" : undefined);
   // The runtime directory is user data, never a build input.
   const dir = custom
     ? resolve(/* turbopackIgnore: true */ custom)
