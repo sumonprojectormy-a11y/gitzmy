@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect, type FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 import {
   Search,
   Plus,
@@ -46,13 +46,6 @@ export default function QuoteRequest({
     [show, expand] = useState(false);
   const upload = useRef<HTMLInputElement>(null);
   const title = t("Request a quote", "Minta sebut harga", "索取报价");
-  useEffect(() => {
-    const prev = document.title;
-    document.title = title + " | GITZ.my";
-    return () => {
-      document.title = prev;
-    };
-  }, [title]);
   const byId = new Map(all.map((p) => [p.id, p]));
   const terms = query.trim().toLowerCase().split(/\s+/);
   const matches = all

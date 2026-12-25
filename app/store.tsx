@@ -1,4 +1,6 @@
 "use client";
+import SearchInfo from "./search-info";
+import { batch, listUrl, tips, summary } from "@/lib/search";
 import {
   useState as state,
   useEffect,
@@ -291,7 +293,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     setupTitle = tr("Shop the setup", "Pilihan set", "场景选购"),
     projectorTitle = tr("Projector finder", "Cari projektor", "选购投影仪"),
     quickTitle = tr("Quick view", "Lihat pantas", "快速查看");
-  const limit = pageSize * pages;
+
   useEffect(() => {
     // In a three-column grid 21 results finish the seventh row.
     const three = matchMedia("(760px < width <= 985px)");
@@ -351,7 +353,8 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           : undefined,
       [all, route],
     ),
-    category = cats.findIndex((_, i) => catUrl(i) === route);
+    category = cats.findIndex((_, i) => catUrl(i) === route.split("?")[0]);
+  const pageNumber = category < 0 ? 1 : Number(route.split("?page=")[1] || 1);
   const term = route.startsWith("/?q=")
     ? decodeURIComponent(route.slice(4))
     : "";
@@ -446,6 +449,10 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   // Keep campaign parameters in the address bar without changing the store view.
   function routeFromLocation() {
     const {pathname,search} = location;
+    if (pathname.startsWith("/category/")) {
+      const page = new URLSearchParams(search).get("page");
+      return page && /^[1-9]\d*$/.test(page) && Number(page)>1 ? pathname+"?page="+page : pathname;
+    }
     if (pathname !== "/") return pathname;
     const params = new URLSearchParams(search);
     for(const key of ["q","brand","setup"]){
@@ -885,6 +892,10 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       projection,
     ],
   );
+  const paged = category >= 0 && !stock && !brand && !price && !minimum &&
+    !spec && !projection && !preferences.length && !subcat && sort === "default";
+  const offset = paged ? (pageNumber - 1) * batch : 0;
+  const limit = offset + (paged ? batch : pageSize) * pages;
   const productCounts = useMemo(
     () => cats.map((_, i) => all.filter((v) => v.cat === i).length),
     [all],
@@ -967,6 +978,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             <a
               href={productUrl(v)}
               onClick={(e) => {
+                if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                 e.preventDefault();
                 go(v);
               }}
@@ -1734,10 +1746,10 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   );
   const crumb = (
     <div className="crumb">
-      <button onClick={() => visit("/")}>{tr("Home", "Utama", "首页")}</button>
+      <a href="/">{tr("Home", "Utama", "首页")}</a>
       <ChevronRight />
       {p ? (
-        <button onClick={() => browse(p.cat)}>{cats[p.cat][lang]}</button>
+        <a href={catUrl(p.cat)}>{cats[p.cat][lang]}</a>
       ) : (
         label
       )}
@@ -1783,6 +1795,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
               <option value="name">A – Z</option>
             </select>
           </div>
+          {category >= 0 && lang === 0 && <p style={{maxWidth:"84ch",lineHeight:1.6,marginBlock:"0 1rem"}}>{tips[cats[category][0]]}</p>}
           <div className={"filters " + (expanded ? "expanded" : "")}>
             {filters}
           </div>
@@ -1889,7 +1902,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             </small>
           )}
           {cards(
-            results.slice(0, limit),
+            results.slice(offset, limit),
             results.length === 3 && results.every((v) => panelSize(v))
               ? "duvixGrid"
               : "",
@@ -1903,11 +1916,17 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
               </button>
             </div>
           ) : (
-            <div className="pageMore">
+            <div className="pageMore" style={{flexWrap:"wrap"}}>
+              {paged && pageNumber > 1 && <a href={listUrl(category,pageNumber-1)} rel="prev" className="textBtn">
+                {tr("Previous page","Halaman sebelumnya","上一页")}
+              </a>}
               <small aria-live="polite">
-                {Math.min(results.length, limit)} / {results.length}{" "}
+                {offset > 0 ? (offset + 1) + "–" : ""}{Math.min(results.length, limit)} / {results.length}{" "}
                 {tr("products", "produk", "款商品")}
               </small>
+              {paged && limit < results.length && <a href={listUrl(category,pageNumber+pages)} rel="next" className="textBtn">
+                {tr("Next page","Halaman seterusnya","下一页")} ({pageNumber+pages})
+              </a>}
               {limit < results.length && (
                 <button
                   className="btn outline"
@@ -2025,7 +2044,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           </div>
           <h1>{loc(p.name)}</h1>
           {pricing(p)}
-          {!!p.description && <p>{loc(p.description)}</p>}
+          <p>{loc(summary(p))}</p>
           {panelSize(p) && (
             <div className="options duvixSizes">
               {panelsInStore.map((v) => (
@@ -3176,6 +3195,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
         </div>
       </div>
       {top}
+      <SearchInfo route={route} p={p} category={category} page={pageNumber} items={results.slice(offset,limit)} />
       <main id="store-content" tabIndex={-1}>
         {services.some(s=>s.url===route.split("?")[0]) ? (
           <Services route={route.split("?")[0]} all={all} tr={tr} account={account} login={()=>open("account")}
@@ -3203,7 +3223,10 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             key={quoteSeed === cart ? "cart" : quoteSeed === quotation ? "list" : "quote"}
             all={all} initialMessage={pcNote} initial={quoteSeed ?? (quotation.length ? quotation : cart)}
             tr={tr} loc={loc} account={account} home={() => visit("/")}
-          /> : <div className="wrap rqLoading" role="status">{tr("Loading…","Memuatkan…","加载中…")}</div>
+          /> : <section className="wrap" style={{paddingBlock:"3rem"}}>
+            <h1>Request an IT or AV quotation in Malaysia</h1>
+            <p>Include the model, quantity, delivery postcode and any installation requirements. You can also <a style={{textDecoration:"underline"}} href={whatsapp("Hello GITZ.my, I would like a quotation.")}>request a quote on WhatsApp</a>.</p>
+          </section>
         ) : route === "/dealer" ? (
           <DealerPortal
             tr={tr}
@@ -3220,6 +3243,21 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
         ) : (
           listing
         )}
+        {home && lang === 0 && <section className="wrap block" aria-labelledby="buying-help" style={{lineHeight:1.6,paddingBlock:"1.5rem"}}>
+          <h2 id="buying-help">Buying computers and AV equipment in Malaysia</h2>
+          <details style={{paddingBlock:10}} open>
+            <summary style={{cursor:"pointer",fontWeight:600}}>How do I confirm price and availability?</summary>
+            <p>Prices are shown in Malaysian ringgit (RM). Guide prices are estimates. <a style={{textDecoration:"underline"}} href="/request-a-quote">Request a quote</a> with your model, quantity and postcode to confirm stock, warranty and delivery. Test checkout does not collect payment or dispatch goods.</p>
+          </details>
+          <details style={{paddingBlock:10}}>
+            <summary style={{cursor:"pointer",fontWeight:600}}>What should I measure before choosing a projector?</summary>
+            <p>Measure the image width and the distance from the lens to the screen. For example, a lens 3 metres from a 2-metre-wide image needs a throw ratio of 1.5. Compare <a style={{textDecoration:"underline"}} href="/category/projectors">projectors</a> and <a style={{textDecoration:"underline"}} href="/category/projector-screens">screen sizes</a> using the same units.</p>
+          </details>
+          <details style={{paddingBlock:10}}>
+            <summary style={{cursor:"pointer",fontWeight:600}}>Can I request a quote for several computers?</summary>
+            <p>Yes. Include the number of users, software requirements and budget per computer. Use the <a style={{textDecoration:"underline"}} href="/pc-builder">PC Builder</a> for a custom configuration or visit <a style={{textDecoration:"underline"}} href="/business">business purchasing</a> for a bulk enquiry.</p>
+          </details>
+        </section>}
       </main>
       <footer>
         <div className="wrap">
