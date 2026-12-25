@@ -99,7 +99,7 @@ import { ProjectorFinder, type Projection } from "./projection";
 import { projectorMatches } from "@/lib/projectors";
 
 import dynamic from "next/dynamic";
-import { Cpu } from "lucide-react";
+import { ArrowUpRight, Cpu } from "lucide-react";
 import { Sparkles as AdvisorIcon, Gift as RewardsIcon } from "lucide-react";
 const Services = dynamic(() => import("./services"));
 const PCBuilder = dynamic(() => import("./pc-builder/builder"));
@@ -215,6 +215,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     [brandSearch, brandQuery] = state(""),
     [quotation, setQuotation] = state<Line[]>([]),
     [preferences, wants] = state<string[]>([]);
+  const swipe = useRef<[number,number]|null>(null);
   const searchBox = useRef<HTMLInputElement>(null),
     nav = useRef<HTMLElement>(null),
     modal = useRef<HTMLDialogElement>(null),
@@ -441,20 +442,33 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       ),
     );
   }
+  // Keep campaign parameters in the address bar without changing the store view.
+  function routeFromLocation() {
+    const {pathname,search} = location;
+    if (pathname !== "/") return pathname;
+    const params = new URLSearchParams(search);
+    for(const key of ["q","brand","setup"]){
+      const value=params.get(key);
+      if(value) return "/?"+key+"="+encodeURIComponent(value);
+    }
+    const flag=["new","deals","all",...ranges.map(r=>r.slug)].find(k=>params.has(k));
+    return flag ? "/?"+flag : "/";
+  }
   function step(n: number) {
     move((n + slides.length) % slides.length);
     pause(true);
   }
   useEffect(() => {
     theme(document.documentElement.dataset.theme === "dark");
-    changeLanguage(Number(localStorage.getItem("gitz.lang") || 0));
+    const savedLanguage = Number(localStorage.getItem("gitz.lang"));
+    changeLanguage([0,1,2].includes(savedLanguage) ? savedLanguage : 0);
     setQuotation(read("quotation").filter((l: Line) => find(l.id)));
     setCart(read("cart").filter((l: Line) => find(l.id)));
     setWish(read("guest.wish"));
     setAlerts(read("guest.alerts"));
     seen(read("recent"));
     comparing(read("compare").filter(find));
-    if (location.search && location.pathname !== "/request-a-quote") visit(location.pathname + location.search, false);
+    if (location.search && location.pathname === "/") visit(routeFromLocation(), false);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) pause(true);
     const closeOutside = (e: Event) => {
       if (!nav.current?.contains(e.target as Node)) popup("");
@@ -472,7 +486,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
         searchBox.current?.focus();
       }
     };
-    const back = () => visit(location.pathname === "/request-a-quote" ? location.pathname : location.pathname + location.search, false);
+    const back = () => visit(routeFromLocation(), false);
     const scroll = () => up(window.scrollY > 480);
     document.addEventListener("pointerdown", closeOutside);
     window.addEventListener("keydown", key);
@@ -575,7 +589,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     if (!home || paused || over || pop || panel) return;
     const id = setInterval(() => {
       if (!document.hidden) move((i) => (i + 1) % slides.length);
-    }, 2000);
+    }, 6000);
     return () => clearInterval(id);
   }, [home, paused, over, pop, panel]);
   useEffect(() => {
@@ -676,7 +690,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   const label = collection
     ? collection.title[lang]
     : added
-      ? tr("New arrivals", "Terbaharu", "新品")
+      ? tr("Explore more", "Terokai lagi", "更多选择")
       : budget
         ? budgetLabel(budget, tr)
         : category >= 0
@@ -896,7 +910,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       <img src={image(c[3])} alt="" loading="lazy" />
       <span>{c[lang]}</span>
       <small className="catCount">
-        {productCounts[i].toLocaleString("en-MY")}
+        {productCounts[i].toLocaleString("en-MY")} {tr("items","item","件")}
       </small>
     </a>
   );
@@ -906,7 +920,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
         {list.map((v) => (
           <article className="card" key={v.id}>
             {heart(v)}
-            {v.was > v.price && (
+            {v.price > 0 && v.was > v.price && (
               <span className="sale">
                 −{Math.round(((v.was - v.price) * 100) / v.was)}%
               </span>
@@ -919,7 +933,9 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
               }}
             >
               <div className="cardImg">
-                <img loading="lazy" src={image(v.img)} alt={v.name} />
+                <img key={v.img} loading="lazy" decoding="async" src={image(v.img)} alt=""
+                  onError={e=>{e.currentTarget.hidden=true;}}/>
+                <span className="photoMissing"><Package/>{tr("Photo unavailable","Foto tidak tersedia","暂无图片")}</span>
               </div>
               <small>
                 {panelSize(v)
@@ -945,13 +961,13 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                 </small>
               )}
               {illustration(v) && (
-                <small className="cardSpecs">{hints(v)}</small>
+                <small className="cardSpecs">{tr("Illustration","Ilustrasi","示意图")} · {hints(v)}</small>
               )}
             </a>
             <div className="row cost">
               <div>
                 <b>{rate(v)}</b>
-                {v.was > v.price && <s>{money(v.was)}</s>}
+                {v.price > 0 && v.was > v.price && <s>{money(v.was)}</s>}
               </div>
               <button
                 className="cartPlus"
@@ -1018,7 +1034,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       <div className="pricing">
         {reference(v) && !!v.price && <small>{indicative}</small>}
         <b>{rate(v)}</b>
-        {v.was > v.price && <s>{money(v.was)}</s>}
+        {v.price > 0 && v.was > v.price && <s>{money(v.was)}</s>}
       </div>
     );
   }
@@ -1075,7 +1091,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       <div className="wrap mainNav">
         <button
           className="icon hamburger"
-          aria-label="Menu"
+          aria-label={tr("Menu","Menu","菜单")}
           onClick={() => open("menu")}
         >
           <Menu />
@@ -1098,15 +1114,15 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             run();
           }}
         >
-          <button aria-label="Search" type="submit">
+          <button aria-label={tr("Search","Cari","搜索")} type="submit">
             <Search />
           </button>
           <input
             ref={searchBox}
             placeholder={tr(
-              "Search products, brands and more…",
-              "Cari produk, jenama dan banyak lagi…",
-              "搜索商品、品牌和型号…",
+              "Search GITZ…",
+              "Cari produk…",
+              "搜索商品…",
             )}
             value={query}
             onFocus={() => popup("search")}
@@ -1114,12 +1130,12 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
               search(e.target.value);
               popup("search");
             }}
-            aria-label="Search products"
+            aria-label={tr("Search products","Cari produk","搜索商品")}
           />
           {query ? (
             <button
               type="button"
-              aria-label="Clear"
+              aria-label={tr("Clear","Kosongkan","清空")}
               onClick={() => {
                 search("");
                 searchBox.current?.focus();
@@ -1140,7 +1156,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                 </b>
                 <button
                   type="button"
-                  aria-label="Close suggestions"
+                  aria-label={tr("Close suggestions","Tutup cadangan","关闭建议")}
                   onClick={() => popup("")}
                 >
                   <X />
@@ -1149,7 +1165,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
               {!query && (
                 <div className="pills">
                   {["RTX 5060", "OLED", "Wi-Fi 7", "16 GB", "4K"].map((t) => (
-                    <button key={t} onClick={() => run(t)}>
+                    <button type="button" key={t} onClick={() => run(t)}>
                       {t}
                     </button>
                   ))}
@@ -1292,8 +1308,17 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   );
   const hero = (
     <section
-      aria-label="Featured products"
+      aria-label={tr("Featured products","Produk pilihan","精选商品")}
       className="hero"
+      onTouchStart={e=>{const touch=e.touches[0]; swipe.current=e.touches.length===1?[touch.clientX,touch.clientY]:null}}
+      onTouchEnd={e=>{
+        const start=swipe.current;
+        swipe.current=null;
+        const end=e.changedTouches[0];
+        if(!start||!end)return;
+        const dx=end.clientX-start[0],dy=end.clientY-start[1];
+        if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.6)step(slide+(dx<0?1:-1));
+      }}
       onMouseEnter={() => hover(true)}
       onMouseLeave={() => hover(false)}
       onFocus={() => hover(true)}
@@ -1312,7 +1337,8 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
               <img
                 src={image(spotlight ? v.img : banner)}
                 alt=""
-                fetchPriority={i === 0 ? "high" : "auto"}
+                fetchPriority={i === slide ? "high" : "low"}
+                decoding="async"
               />
             </div>
             <div className="wrap heroWrap">
@@ -1324,7 +1350,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                   <i />
                   {series}
                 </div>
-                <h1>{title}</h1>
+                <h2>{title}</h2>
                 <p>{subtitle}</p>
                 <div className="row heroAction">
                   <button tabIndex={i === slide ? 0 : -1} onClick={() => go(v)}>
@@ -1353,7 +1379,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           ))}
           <button
             className="play"
-            aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+            aria-label={paused ? tr("Play slideshow","Mainkan slaid","播放幻灯片") : tr("Pause slideshow","Jeda slaid","暂停幻灯片")}
             onClick={() => {
               pause(!paused);
               hover(false);
@@ -1363,10 +1389,10 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           </button>
         </div>
         <div className="arrows">
-          <button aria-label="Previous banner" onClick={() => step(slide - 1)}>
+          <button aria-label={tr("Previous banner","Sebelumnya","上一张")} onClick={() => step(slide - 1)}>
             <ChevronLeft />
           </button>
-          <button aria-label="Next banner" onClick={() => step(slide + 1)}>
+          <button aria-label={tr("Next banner","Seterusnya","下一张")} onClick={() => step(slide + 1)}>
             <ChevronRight />
           </button>
         </div>
@@ -1398,13 +1424,29 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   );
   const main = (
     <>
-      <a href="/pc-builder" className="wrap pcMobile"><Cpu/>{pcTitle}<ChevronRight/></a>
-      {hero}
+      <h1 className="storeSr">{tr("GITZ Malaysia — Computers, electronics and AV","GITZ Malaysia — Komputer, elektronik dan AV","GITZ 马来西亚 · 电脑、电子及影音设备")}</h1>
+      <div className="wrap showroom">
+        {hero}
+        <div className="spotTools">
+          <a href="/pc-builder" className="buildPromo">
+            <img src={image("desktop")} alt="" />
+            <span><Cpu/>{pcTitle}</span>
+            <strong>{tr("Build your PC","Bina PC anda","组装你的电脑")}</strong>
+            <small>{tr("Choose parts","Pilih komponen","选择配件")} <ArrowUpRight/></small>
+          </a>
+          <a href="/assistant" className="matchPromo">
+            <img src={image("headphones")} alt="" />
+            <span><AdvisorIcon/>{tr("AI assistant","Pembantu AI","AI 助手")}</span>
+            <strong>{tr("Find your match","Cari pilihan anda","挑选合适商品")}</strong>
+            <small>{tr("Ask GITZ","Tanya GITZ","咨询 GITZ")} <ArrowUpRight/></small>
+          </a>
+        </div>
+      </div>
       <Shortcuts
         titles={[laptopTitle, projectorTitle, budgetTitle, setupTitle]}
         open={open}
       />
-      <div className="wrap gzHome">{services.map(s=><a key={s.url} href={s.url}>{s.icon}<span>{s.title}</span><ChevronRight/></a>)}</div>
+
       <section className="block wrap cats">
         <div className="sectionHead">
           <h2>{tr("Shop by Category", "Beli Ikut Kategori", "按类别选购")}</h2>
@@ -1439,11 +1481,12 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           <div className="row tabs">
             {[
               tr("Top Picks", "Pilihan", "精选"),
-              tr("New Arrivals", "Terbaharu", "新品"),
+              tr("Explore more", "Terokai lagi", "更多选择"),
               deals,
             ].map((l, i) => (
               <button
                 key={i}
+                aria-pressed={featured === i}
                 className={featured === i ? "chosen" : ""}
                 onClick={() => feature(i)}
               >
@@ -1464,6 +1507,20 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           </button>
         </div>
         {cards(mix(shelf, 10), "shelfRows")}
+      </section>
+      <section className="wrap block shopServices">
+        <div>
+          <BriefcaseBusiness/>
+          <h2>{tr("Buying for a team?", "Membeli untuk pasukan?", "为团队采购？")}</h2>
+          <p>{tr("Prepare a bulk order, attach a purchase order and track your quote.", "Sediakan pesanan pukal, lampirkan pesanan pembelian dan semak sebut harga.", "准备批量订单，附上采购单并追踪报价。")}</p>
+          <a href="/business">{services[1].title} <ArrowUpRight/></a>
+        </div>
+        <div>
+          <RewardsIcon/>
+          <h2>{services[2].title}</h2>
+          <p>{tr("Join for free and get your digital membership card. Points are not active yet.","Daftar percuma dan dapatkan kad ahli digital. Mata belum aktif.","免费加入，领取电子会员卡。积分尚未启用。")}</p>
+          <a href="/rewards">{tr("View membership","Lihat keahlian","查看会员信息")} <ArrowUpRight/></a>
+        </div>
       </section>
       <SetupShop
         tr={tr}
@@ -1497,34 +1554,6 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           </button>
         </div>
         {cards(budgetCards, "shelfRows")}
-      </section>
-      <section className="block wrap">
-        <div className="business">
-          <div>
-            <h2>
-              {tr(
-                "Technology for business",
-                "Teknologi untuk perniagaan",
-                "企业技术方案",
-              )}
-            </h2>
-            <p>
-              {tr(
-                "Plan an office upgrade, equip a classroom or build a meeting room.",
-                "Naik taraf pejabat, bilik darjah atau bilik mesyuarat anda.",
-                "为办公室、教室和会议室选择合适的设备。",
-              )}
-            </p>
-          </div>
-          <button
-            className="btn"
-            onClick={() => {
-              open("Quotation");
-            }}
-          >
-            {quote}
-          </button>
-        </div>
       </section>
       <section className="block wrap">
         {heading(tr("Shop by Brand", "Beli Ikut Jenama", "品牌专区"), () =>
@@ -2283,16 +2312,11 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       {cartItems}
       {sum(tr("Subtotal", "Jumlah kecil", "小计"), total)}
       <small>{sample}</small>
-      <button className="btn wide" onClick={() => open("checkout")}>
-        {tr("Test checkout", "Ujian pembayaran", "测试结账")}
+      <button className="btn wide" onClick={() => requestQuote("cart")}>
+        <FileText/> {quote}
       </button>
-      <button
-        className="btn outline wide"
-        onClick={() => {
-          requestQuote("cart");
-        }}
-      >
-        {quote}
+      <button className="btn outline wide" onClick={() => open("checkout")}>
+        {tr("Test checkout", "Ujian pembayaran", "测试结账")}
       </button>
       <button className="textBtn" onClick={() => open()}>
         {tr("Continue shopping", "Teruskan membeli-belah", "继续购物")}
@@ -3075,6 +3099,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           </filter>
         </defs>
       </svg>
+      <a className="storeSkip" href="#store-content">{tr("Skip to content","Langkau ke kandungan","跳至内容")}</a>
       <div className="serviceBar">
         <div className="wrap">
           <span className="localeMY">
@@ -3110,7 +3135,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
         </div>
       </div>
       {top}
-      <main>
+      <main id="store-content" tabIndex={-1}>
         {services.some(s=>s.url===route.split("?")[0]) ? (
           <Services route={route.split("?")[0]} all={all} tr={tr} account={account} login={()=>open("account")}
             quote={(lines,note)=>{setPcNote(note);seedQuote(lines);visit("/request-a-quote")}}/>
@@ -3187,6 +3212,8 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           <div>
             <b>{tr("Shop", "Beli", "购物")}</b>
             <button onClick={() => open("cats")}>{allCats}</button>
+            <a href="/pc-builder">{pcTitle}</a>
+            <a href="/assistant">{services[0].title}</a>
             <button onClick={() => open("brands")}>
               {tr("Brands", "Jenama", "品牌")}
             </button>
@@ -3194,6 +3221,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           </div>
           <div>
             <b>{tr("Support", "Sokongan", "帮助")}</b>
+            <a href="/rewards">{services[2].title}</a>
             <button onClick={() => open("track")}>{track}</button>
             <button onClick={() => open("support")}>
               {tr("Contact us", "Hubungi kami", "联系我们")}
@@ -3202,6 +3230,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           </div>
           <div>
             <b>{biz}</b>
+            <a href="/business">{services[1].title}</a>
             <button
               onClick={() => {
                 open("Quotation");
