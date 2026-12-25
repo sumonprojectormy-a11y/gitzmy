@@ -3181,3 +3181,71 @@ img[src*="/img/duvix-ifp-"] {
   .productSpot .heroAction span { font-size: 11px; background: #080e1bf2; border-radius: 16px; padding: 5px 8px; }
   .productSpot .heroAction b { font-size: 13px; }
 }
+
+/* Keep the quote action next to search on both header layouts. */
+.mainNav {
+  gap: clamp(14px, 2vw, 36px);
+}
+.headerQuote {
+  flex: none;
+  height: 44px;
+  padding-inline: 16px;
+  gap: 7px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.headerQuote svg {
+  width: 18px;
+  height: 18px;
+}
+.headerQuote span:last-child {
+  display: none;
+}
+.btn.liveQuote {
+  background: #11744e;
+  margin-bottom: 14px;
+}
+.btn.liveQuote:hover {
+  background: #09583b;
+}
+@media (max-width: 1100px) {
+  .mainNav {
+    gap: 12px;
+  }
+  .headerQuote span:first-of-type,
+  .search kbd {
+    display: none;
+  }
+  .headerQuote span:last-child {
+    display: inline;
+  }
+}
+@media (max-width: 760px) {
+  .mainNav {
+    --quote-width: 114px;
+    gap: 4px 10px;
+  }
+  .headerQuote {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: end;
+    width: var(--quote-width);
+    height: 42px;
+    padding-inline: 6px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .mainNav .search {
+    width: calc(100% - var(--quote-width) - 8px);
+  }
+  .mainNav .searchPop {
+    right: calc(-1 * var(--quote-width) - 8px);
+  }
+}
+@media (max-width: 380px) {
+  .mainNav {
+    --quote-width: 94px;
+  }
+  .headerQuote svg {
+    display: none;
+  }
+}
