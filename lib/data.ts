@@ -42,11 +42,17 @@ export const permittedImages = new Set(
     ...Object.values(galleries).flatMap(value => value.split("|")),
   ],
 );
+// Round unit prices before comparison, cart calculations and checkout.
+export function wholeRinggitPrices<T extends Pick<Product, "price" | "was">>(p: T) {
+  return { ...p, price: Math.round(p.price), was: Math.round(p.was) };
+}
+
 export async function products(admin = false) {
   const data = await getDb().select().from(catalog);
   const merged = new Map(initialProducts.map((x) => [x.id, x]));
   for (const row of data) merged.set(row.id, JSON.parse(row.record) as Product);
-  return Array.from(merged.values()).map((p) =>
-    admin ? p : { ...p, supplier: "" },
-  );
+  return Array.from(merged.values(), (p) => ({
+    ...wholeRinggitPrices(p),
+    supplier: admin ? p.supplier : "",
+  }));
 }

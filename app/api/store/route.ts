@@ -1,7 +1,7 @@
 import { validOrigin } from "@/lib/origin";
 import { getDb } from "@/db";
 import { catalog, tickets, history, profiles } from "@/db/schema";
-import { products, identity, permittedImages } from "@/lib/data";
+import { products, identity, permittedImages, wholeRinggitPrices } from "@/lib/data";
 import { items, states, cats, shipping } from "@/lib/catalog";
 import { z } from "zod";
 import { and, desc, eq } from "drizzle-orm";
@@ -173,7 +173,7 @@ export async function POST(req: Request) {
     if (body.action === "catalog" || body.action === "update") {
       if (!admin) return err("Owner access required", 403);
       if (body.action === "catalog") {
-        const rows = z.array(product).min(1).max(80).parse(body.products);
+        const rows = z.array(product).min(1).max(80).parse(body.products).map(wholeRinggitPrices);
         if (
           rows.some(
             (p) => !p.price && (p.stock || p.was || !p.id.startsWith("ref-")),
