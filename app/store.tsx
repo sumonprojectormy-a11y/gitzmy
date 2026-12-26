@@ -1967,6 +1967,9 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   const gallery = p
     ? [p.img, ...(p.gallery || "").split("|").filter(Boolean)]
     : [];
+  const spotlight = p && "spotlight" in p && typeof p.spotlight === "string"
+    ? p.spotlight : "";
+  const panoramic = p && "widePhoto" in p && p.widePhoto === true;
   const mainPhoto = gallery.includes(photo) ? photo : gallery[0];
   const options = p?.options.split("|") || [];
   const sample = tr(
@@ -2208,6 +2211,30 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           ))}
         </div>
       </div>
+      {spotlight && !illustration(p) && (
+        <section
+          className={"mobileSpotlight" + (panoramic ? " panoramic" : "")}
+          aria-label={tr("Product highlights", "Sorotan produk", "产品亮点")}
+        >
+          <div>
+            <small>{tr("Product highlights", "Sorotan produk", "产品亮点")}</small>
+            <h2>{loc(p.name.split(" • ")[0])}</h2>
+            <dl>
+              {parseSpecs(p)
+                .filter(([label, value]) =>
+                  label !== "Type" && label !== "Brand" && value.length < 60)
+                .slice(0, 3)
+                .map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{loc(label)}</dt>
+                    <dd>{loc(value)}</dd>
+                  </div>
+                ))}
+            </dl>
+          </div>
+          <img src={image(spotlight)} alt={p.name} loading="lazy" decoding="async" />
+        </section>
+      )}
       <section className="block">
         {heading(tr("You may also like", "Anda mungkin suka", "猜你喜欢"), () =>
           browse(p.cat),

@@ -31,7 +31,7 @@ export const referenceItems: Product[] = [
     was: 0,
     stock: 0,
     warranty: "On request",
-    gallery: "",
+    gallery: "gallery" in item && typeof item.gallery === "string" ? item.gallery : "",
     options: "options" in item && typeof item.options === "string" ? item.options : "",
   }),
 ).map(withPhoto);
@@ -39,7 +39,7 @@ const initialProducts = [...items.map(withPhoto), ...referenceItems];
 export const permittedImages = new Set(
   [
     ...[...items, ...assortment, ...initialProducts].map((p) => p.img),
-    ...Object.values(galleries).flatMap(value => value.split("|")),
+    ...initialProducts.flatMap(p => p.gallery.split("|").filter(Boolean)),
   ],
 );
 // Round unit prices before comparison, cart calculations and checkout.
