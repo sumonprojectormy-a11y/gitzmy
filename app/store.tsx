@@ -470,7 +470,12 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     theme(document.documentElement.dataset.theme === "dark");
     const savedLanguage = Number(localStorage.getItem("gitz.lang"));
     changeLanguage([0,1,2].includes(savedLanguage) ? savedLanguage : 0);
-    setQuotation(read("quotation").filter((l: Line) => find(l.id)));
+    // Requests saved before accessories had model choices need a neutral option.
+    setQuotation(read("quotation").filter((l: Line) => find(l.id)).map((line: Line) =>
+      !line.option && find(line.id)?.options.startsWith("Confirm model|")
+        ? { ...line, option: "Confirm model" }
+        : line,
+    ));
     setCart(read("cart").filter((l: Line) => find(l.id)));
     setWish(read("guest.wish"));
     setAlerts(read("guest.alerts"));
@@ -2011,6 +2016,15 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           {p.img.startsWith("duvix-ifp-") && (
             <small className="imageCaption">{panelCaption}</small>
           )}
+          {"examplePhoto" in p && p.examplePhoto === true && (
+            <small className="imageCaption">
+              {tr(
+                "Example photo. Confirm the exact model and design when requesting a quote.",
+                "Gambar contoh. Sahkan model dan reka bentuk semasa meminta sebut harga.",
+                "图片仅供参考，询价时请确认具体型号与款式。",
+              )}
+            </small>
+          )}
           {illustration(p) && (
             <small className="imageCaption">
               {tr(
@@ -2069,6 +2083,22 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
               </button>
             </div>
           )}
+          {p.options && (
+            <div className="row options">
+              {options.map((v) => (
+                <button
+                  key={v}
+                  className={(option || options[0]) === v ? "chosen" : ""}
+                  aria-pressed={(option || options[0]) === v}
+                  onClick={() => selectOption(v)}
+                >
+                  {v === "Confirm model"
+                    ? tr("Confirm model", "Sahkan model", "确认型号")
+                    : loc(v)}
+                </button>
+              ))}
+            </div>
+          )}
           {reference(p) ? (
             <>
               <small className="guideNote">
@@ -2099,19 +2129,6 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                 {p.stock ? stockText : sold}
               </b>{" "}
               • {loc(p.warranty)} {tr("warranty", "waranti", "保修")}
-            </div>
-          )}
-          {p.options && (
-            <div className="row options">
-              {options.map((v) => (
-                <button
-                  key={v}
-                  className={(option || options[0]) === v ? "chosen" : ""}
-                  onClick={() => selectOption(v)}
-                >
-                  {loc(v)}
-                </button>
-              ))}
             </div>
           )}
           {!!p.stock && (
