@@ -4070,3 +4070,39 @@ footer .wrap > div {
   font-size: 12px;
   margin-bottom: 12px;
 }
+
+.gallery img[data-photo="packaging"],
+.zoom[data-photo="packaging"] {
+  width: min(100%, 292px);
+  height: auto;
+  margin: auto;
+  border-radius: 12px;
+}
+.productPhotoInfo {
+  display: grid;
+  gap: 4px;
+  margin: 12px auto;
+  padding: 12px 16px;
+  text-align: left;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.productPhotoInfo strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.productPhotoInfo strong svg {
+  width: 17px;
+  height: 17px;
+  color: var(--active);
+}
+.productPhotoInfo .photoCredit { font-size: 12px; }
+.productPhotoInfo .textBtn {
+  justify-self: start;
+  min-height: 38px;
+  color: var(--active);
+}

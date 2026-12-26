@@ -306,6 +306,36 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   const example = (v: Product) =>
     "examplePhoto" in v && v.examplePhoto === true;
   const exampleLabel = tr("Example photo", "Gambar contoh", "示例图片");
+  const photoKind = (v: Product) =>
+    "photoKind" in v && typeof v.photoKind === "string" ? v.photoKind : "";
+  function photoLabelFor(v: Product) {
+    switch (photoKind(v)) {
+      case "packaging": return tr("Packaging photo", "Foto bungkusan", "包装实拍");
+      default: return example(v) ? exampleLabel : "";
+    }
+  }
+  const photoAlt = (v: Product) =>
+    photoKind(v) ? photoLabelFor(v) + " · " + v.name : v.name;
+  const photoInfo = (v: Product, detail = false) => {
+    if (!photoKind(v) || !("photoCaptions" in v) || !Array.isArray(v.photoCaptions)) return null;
+    const caption = v.photoCaptions[lang];
+    const credit = "photoCredit" in v && typeof v.photoCredit === "string" ? v.photoCredit : "";
+    return (
+      <div className="productPhotoInfo">
+        <strong><Camera aria-hidden="true" />{photoLabelFor(v)}</strong>
+        <small>{caption}</small>
+        {credit && <small className="photoCredit">{credit}</small>}
+        {detail && <a className="textBtn" target="_blank" rel="noreferrer"
+          href={whatsapp(tr(
+            "Hi GITZ.my, could you send a current photo of the item and its model label? ",
+            "Hai GITZ.my, boleh hantarkan foto terkini barang dan label modelnya? ",
+            "您好，请提供商品和型号标签的最新实拍图。",
+          ) + v.name)}>
+          <MessageCircle />{tr("Request a current photo", "Minta foto terkini", "索取最新实拍图")}
+        </a>}
+      </div>
+    );
+  };
   const exampleNotice = (v: Product) => {
     if (!example(v)) return null;
     const note = "photoCaption" in v && typeof v.photoCaption === "string" && lang === 0
@@ -1061,7 +1091,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                 </small>
               )}
               {freshQuote(v) && <small className="freshQuoteFlag">{freshLabel}</small>}
-              {example(v) && <small className="cardSpecs">{exampleLabel}</small>}
+              {photoLabelFor(v) && <small className="cardSpecs">{photoLabelFor(v)}</small>}
               {illustration(v) && !needsPhoto(v) && (
                 <small className="cardSpecs">{tr("Illustration","Ilustrasi","示意图")} · {hints(v)}</small>
               )}
@@ -2076,14 +2106,14 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             className={panelSize(p) ? "gallery duvixGallery" : "gallery"}
             onClick={() => open("zoom")}
           >
-            <img src={image(mainPhoto)} alt={p.name} />
+            <img src={image(mainPhoto)} alt={photoAlt(p)} data-photo={photoKind(p) || undefined} />
             <Expand />
           </button>
           )}
           {p.img.startsWith("duvix-ifp-") && (
             <small className="imageCaption">{panelCaption}</small>
           )}
-          {exampleNotice(p)}
+          {photoInfo(p, true) || exampleNotice(p)}
           {illustration(p) && !needsPhoto(p) && (
             <small className="imageCaption">
               {tr(
@@ -2293,7 +2323,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           aria-label={tr("Product highlights", "Sorotan produk", "产品亮点")}
         >
           <div>
-            <small>{tr("Product highlights", "Sorotan produk", "产品亮点")}{example(p) && " · " + exampleLabel}</small>
+            <small>{tr("Product highlights", "Sorotan produk", "产品亮点")}{photoLabelFor(p) && " · " + photoLabelFor(p)}</small>
             <h2>{loc(p.name.split(" • ")[0])}</h2>
             <dl>
               {parseSpecs(p)
@@ -2308,7 +2338,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                 ))}
             </dl>
           </div>
-          <img src={image(spotlight)} alt={p.name} loading="lazy" decoding="async" />
+          <img src={image(spotlight)} alt={photoAlt(p)} loading="lazy" decoding="async" />
         </section>
       )}
       <section className="block">
@@ -2954,10 +2984,10 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           </div>
           {needsPhoto(preview) ? photoPlaceholder : <img
             className="quickImage"
-            alt={preview.name}
+            alt={photoAlt(preview)}
             src={image(preview.img)}
           />}
-          {exampleNotice(preview)}
+          {photoInfo(preview) || exampleNotice(preview)}
           {illustration(preview) && !needsPhoto(preview) && (
             <small className="imageCaption">
               {tr(
@@ -3204,8 +3234,8 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           ),
     ],
     zoom: [
-      p && example(p) ? exampleLabel + " · " + p.name : p?.name || "",
-      p && <img className="zoom" src={image(mainPhoto)} alt={p.name} />,
+      p && photoLabelFor(p) ? photoLabelFor(p) + " · " + p.name : p?.name || "",
+      p && <><img className="zoom" src={image(mainPhoto)} alt={photoAlt(p)} data-photo={photoKind(p) || undefined} />{photoInfo(p)}</>,
     ],
     guide: [
       guidePage.title[lang],
