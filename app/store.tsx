@@ -289,6 +289,9 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   const indicative = tr("Guide price", "Harga panduan", "参考价");
   const marketGuide = (v: Product) =>
     reference(v) && "myRetailGuide" in v && v.myRetailGuide === v.price;
+  const freshQuote = (v: Product) =>
+    reference(v) && "refreshQuote" in v && v.refreshQuote === true;
+  const freshLabel = tr("Fresh quote required", "Perlu sebut harga terkini", "请重新询价");
   const priceLabel = (v: Product) => marketGuide(v)
     ? tr("Retail guide", "Panduan runcit", "零售参考价") : indicative;
   const needsPhoto = (v: Product) =>
@@ -315,6 +318,8 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     return <small className="imageCaption">{exampleLabel} · {note}</small>;
   };
   const rate = (v: Product) => (v.price ? money(v.price) : unknownPrice);
+  const shortPrice = (v: Product) =>
+    (freshQuote(v) ? freshLabel + " · " : marketGuide(v) ? priceLabel(v) + " · " : "") + rate(v);
   const listTitle = tr("Quote list", "Senarai sebut harga", "报价清单");
   const listAdd = tr("Add to quote", "Tambah ke sebut harga", "加入报价单");
   const budgetTitle = tr("Shop by budget", "Ikut bajet", "按预算选购"),
@@ -939,7 +944,11 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     "Harga panduan ialah anggaran. Minta sebut harga untuk mengesahkan stok, harga dan waranti.",
     "参考价仅供参考，请询价确认库存、价格和保修。",
   );
-  const pricingNote = (v: Product) => marketGuide(v) ? tr(
+  const pricingNote = (v: Product) => freshQuote(v) ? tr(
+    "Request a fresh quote for this storage capacity to confirm the current price, stock and warranty.",
+    "Minta sebut harga terkini untuk kapasiti storan ini bagi mengesahkan harga, stok dan waranti.",
+    "请按此存储容量重新询价，确认当前价格、库存和保修。",
+  ) : marketGuide(v) ? tr(
     "Based on Malaysian retail prices checked on 26 Dec 2026. Request a GITZ.my quote for the current price, stock and warranty.",
     "Berdasarkan harga runcit Malaysia yang disemak pada 26 Dis 2026. Minta sebut harga GITZ.my untuk harga semasa, stok dan waranti.",
     "参考马来西亚于2026年12月26日核实的零售价。请向 GITZ.my 询价，确认当前价格、库存和保修。",
@@ -1051,6 +1060,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                   )}
                 </small>
               )}
+              {freshQuote(v) && <small className="freshQuoteFlag">{freshLabel}</small>}
               {example(v) && <small className="cardSpecs">{exampleLabel}</small>}
               {illustration(v) && !needsPhoto(v) && (
                 <small className="cardSpecs">{tr("Illustration","Ilustrasi","示意图")} · {hints(v)}</small>
@@ -1115,7 +1125,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       <img src={image(v.img)} alt="" />
       <span>
         {v.name}
-        <small>{marketGuide(v) ? priceLabel(v) + " · " : ""}{rate(v)}</small>
+        <small>{shortPrice(v)}</small>
       </span>
       <ChevronRight />
     </button>
@@ -1126,6 +1136,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       <div className="pricing">
         {reference(v) && !!v.price && <small>{priceLabel(v)}</small>}
         <b>{rate(v)}</b>
+        {freshQuote(v) && <small className="freshQuoteFlag">{freshLabel}</small>}
         {v.price > 0 && v.was > v.price && <s>{money(v.was)}</s>}
       </div>
     );
@@ -1274,7 +1285,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                   <img src={image(v.img)} alt="" />
                   <span>
                     {v.name}
-                    <small>{marketGuide(v) ? priceLabel(v) + " · " : ""}{rate(v)}</small>
+                    <small>{shortPrice(v)}</small>
                   </span>
                 </button>
               ))}
@@ -2328,7 +2339,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   );
   const specValue = (v: Product, k: string) =>
     k === priceText
-      ? (marketGuide(v) ? priceLabel(v) + " · " : "") + rate(v)
+      ? shortPrice(v)
       : k === "Warranty"
         ? loc(v.warranty)
         : loc(parseSpecs(v).find(([name]) => name === k)?.[1] || "—");

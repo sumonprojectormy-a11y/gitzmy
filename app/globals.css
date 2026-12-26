@@ -4050,3 +4050,23 @@ footer .wrap > div {
   color: var(--muted);
 }
 .quickSheet .cataloguePhotoPending { margin-top: 10px; height: 130px; }
+
+.pricing .freshQuoteFlag,
+.card .freshQuoteFlag {
+  display: inline-block;
+  align-self: center;
+  max-width: 100%;
+  color: var(--active);
+  background: var(--hover);
+  font-weight: 700;
+  line-height: 1.4;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.card .freshQuoteFlag {
+  align-self: flex-start;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
