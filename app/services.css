@@ -116,8 +116,16 @@
   background: #b80516;
   color: white;
 }
+.gz form input {
+  flex: 1 1 0;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
 .gz form button {
   width: auto;
+  flex: none;
+  white-space: nowrap;
+  align-self: stretch;
 }
 .gz form {
   margin-bottom: 18px;
