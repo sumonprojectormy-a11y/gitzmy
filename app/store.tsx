@@ -13,6 +13,7 @@ import {
 import {
   Search,
   ClipboardList,
+  Camera,
   Laptop,
   Layers3,
   BadgeHelp,
@@ -286,6 +287,33 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   ];
   const unknownPrice = tr("Price on request", "Minta harga", "价格请咨询");
   const indicative = tr("Guide price", "Harga panduan", "参考价");
+  const marketGuide = (v: Product) =>
+    reference(v) && "myRetailGuide" in v && v.myRetailGuide === v.price;
+  const priceLabel = (v: Product) => marketGuide(v)
+    ? tr("Retail guide", "Panduan runcit", "零售参考价") : indicative;
+  const needsPhoto = (v: Product) =>
+    v.img === "retail-package" && "photoPending" in v && v.photoPending === true;
+  const photoLabel = tr("Photo on request", "Foto atas permintaan", "可索取实物照片");
+  const photoPlaceholder = (
+    <span className="cataloguePhotoPending">
+      <Camera size={35} strokeWidth={1.5} aria-hidden="true" />
+      {photoLabel}
+    </span>
+  );
+  const example = (v: Product) =>
+    "examplePhoto" in v && v.examplePhoto === true;
+  const exampleLabel = tr("Example photo", "Gambar contoh", "示例图片");
+  const exampleNotice = (v: Product) => {
+    if (!example(v)) return null;
+    const note = "photoCaption" in v && typeof v.photoCaption === "string" && lang === 0
+      ? v.photoCaption
+      : tr(
+          "Confirm the exact model and design when requesting a quote.",
+          "Sahkan model dan reka bentuk semasa meminta sebut harga.",
+          "询价时请确认具体型号与款式。",
+        );
+    return <small className="imageCaption">{exampleLabel} · {note}</small>;
+  };
   const rate = (v: Product) => (v.price ? money(v.price) : unknownPrice);
   const listTitle = tr("Quote list", "Senarai sebut harga", "报价清单");
   const listAdd = tr("Add to quote", "Tambah ke sebut harga", "加入报价单");
@@ -911,6 +939,11 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
     "Harga panduan ialah anggaran. Minta sebut harga untuk mengesahkan stok, harga dan waranti.",
     "参考价仅供参考，请询价确认库存、价格和保修。",
   );
+  const pricingNote = (v: Product) => marketGuide(v) ? tr(
+    "Based on Malaysian retail prices checked on 26 Dec 2026. Request a GITZ.my quote for the current price, stock and warranty.",
+    "Berdasarkan harga runcit Malaysia yang disemak pada 26 Dis 2026. Minta sebut harga GITZ.my untuk harga semasa, stok dan waranti.",
+    "参考马来西亚于2026年12月26日核实的零售价。请向 GITZ.my 询价，确认当前价格、库存和保修。",
+  ) : guideNotice;
   const hints = (v: Product) =>
     parseSpecs(v)
       .filter(([k]) =>
@@ -989,9 +1022,11 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
               }}
             >
               <div className="cardImg">
+                {needsPhoto(v) ? photoPlaceholder : <>
                 <img key={v.img} loading="lazy" decoding="async" src={image(v.img)} alt=""
                   onError={e=>{e.currentTarget.hidden=true;}}/>
                 <span className="photoMissing"><Package/>{tr("Photo unavailable","Foto tidak tersedia","暂无图片")}</span>
+                </>}
               </div>
               <small>
                 {panelSize(v)
@@ -1000,7 +1035,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                     " · " +
                     tr("Proposed", "Cadangan", "拟议配置")
                   : reference(v)
-                    ? (v.price ? indicative : onRequest) +
+                    ? (v.price ? priceLabel(v) : onRequest) +
                       " · " +
                       cats[v.cat][lang]
                     : v.stock
@@ -1016,7 +1051,8 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                   )}
                 </small>
               )}
-              {illustration(v) && (
+              {example(v) && <small className="cardSpecs">{exampleLabel}</small>}
+              {illustration(v) && !needsPhoto(v) && (
                 <small className="cardSpecs">{tr("Illustration","Ilustrasi","示意图")} · {hints(v)}</small>
               )}
             </a>
@@ -1079,7 +1115,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       <img src={image(v.img)} alt="" />
       <span>
         {v.name}
-        <small>{rate(v)}</small>
+        <small>{marketGuide(v) ? priceLabel(v) + " · " : ""}{rate(v)}</small>
       </span>
       <ChevronRight />
     </button>
@@ -1088,7 +1124,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   function pricing(v: Product) {
     return (
       <div className="pricing">
-        {reference(v) && !!v.price && <small>{indicative}</small>}
+        {reference(v) && !!v.price && <small>{priceLabel(v)}</small>}
         <b>{rate(v)}</b>
         {v.price > 0 && v.was > v.price && <s>{money(v.was)}</s>}
       </div>
@@ -1238,7 +1274,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                   <img src={image(v.img)} alt="" />
                   <span>
                     {v.name}
-                    <small>{rate(v)}</small>
+                    <small>{marketGuide(v) ? priceLabel(v) + " · " : ""}{rate(v)}</small>
                   </span>
                 </button>
               ))}
@@ -1415,7 +1451,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                     {spotlight ? tr("View details", "Lihat butiran", "查看详情") : next}
                   </button>
                   <span>
-                    {!!v.price && (reference(v) ? indicative : tr("From", "Dari", "起价"))} <b>{rate(v)}</b>
+                    {!!v.price && (reference(v) ? priceLabel(v) : tr("From", "Dari", "起价"))} <b>{rate(v)}</b>
                   </span>
                 </div>
               </div>
@@ -2006,6 +2042,25 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       {crumb}
       <div className="detail">
         <div className="photoColumn">
+          {needsPhoto(p) ? (
+            <section className="cataloguePhotoRequest">
+              <Camera size={38} strokeWidth={1.5} aria-hidden="true" />
+              <h2>{photoLabel}</h2>
+              <p>{tr(
+                "Check the exact model and what’s in the box before you order.",
+                "Semak model sebenar dan kandungan kotak sebelum membuat pesanan.",
+                "下单前请确认具体型号和包装清单。",
+              )}</p>
+              <a className="btn outline" target="_blank" rel="noreferrer"
+                href={whatsapp(tr(
+                  "Hi GITZ.my, could you send me a photo of the item and its model label, and confirm what is included? ",
+                  "Hai GITZ.my, boleh hantarkan gambar produk dan label model serta sahkan kandungan kotak? ",
+                  "您好，请发来实物和型号标签的照片，并确认包装清单。",
+                ) + p.name)}>
+                <MessageCircle />{tr("Ask for a photo", "Minta foto", "索取照片")}
+              </a>
+            </section>
+          ) : (
           <button
             className={panelSize(p) ? "gallery duvixGallery" : "gallery"}
             onClick={() => open("zoom")}
@@ -2013,19 +2068,12 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
             <img src={image(mainPhoto)} alt={p.name} />
             <Expand />
           </button>
+          )}
           {p.img.startsWith("duvix-ifp-") && (
             <small className="imageCaption">{panelCaption}</small>
           )}
-          {"examplePhoto" in p && p.examplePhoto === true && (
-            <small className="imageCaption">
-              {tr(
-                "Example photo. Confirm the exact model and design when requesting a quote.",
-                "Gambar contoh. Sahkan model dan reka bentuk semasa meminta sebut harga.",
-                "图片仅供参考，询价时请确认具体型号与款式。",
-              )}
-            </small>
-          )}
-          {illustration(p) && (
+          {exampleNotice(p)}
+          {illustration(p) && !needsPhoto(p) && (
             <small className="imageCaption">
               {tr(
                 "Illustration for this product type. Model and finish may vary.",
@@ -2105,7 +2153,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                 {panelSize(p)
                   ? panelNotice
                   : p.price
-                    ? guideNotice
+                    ? pricingNote(p)
                     : tr(
                         "Request a quote to confirm stock, pricing and warranty.",
                         "Minta sebut harga untuk mengesahkan stok, harga dan waranti.",
@@ -2234,7 +2282,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           aria-label={tr("Product highlights", "Sorotan produk", "产品亮点")}
         >
           <div>
-            <small>{tr("Product highlights", "Sorotan produk", "产品亮点")}</small>
+            <small>{tr("Product highlights", "Sorotan produk", "产品亮点")}{example(p) && " · " + exampleLabel}</small>
             <h2>{loc(p.name.split(" • ")[0])}</h2>
             <dl>
               {parseSpecs(p)
@@ -2280,7 +2328,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   );
   const specValue = (v: Product, k: string) =>
     k === priceText
-      ? rate(v)
+      ? (marketGuide(v) ? priceLabel(v) + " · " : "") + rate(v)
       : k === "Warranty"
         ? loc(v.warranty)
         : loc(parseSpecs(v).find(([name]) => name === k)?.[1] || "—");
@@ -2893,12 +2941,13 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
               {heart(preview)}
             </div>
           </div>
-          <img
+          {needsPhoto(preview) ? photoPlaceholder : <img
             className="quickImage"
             alt={preview.name}
             src={image(preview.img)}
-          />
-          {illustration(preview) && (
+          />}
+          {exampleNotice(preview)}
+          {illustration(preview) && !needsPhoto(preview) && (
             <small className="imageCaption">
               {tr(
                 "Illustrative image. Finish may vary.",
@@ -2910,7 +2959,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           <h3>{loc(preview.name)}</h3>
           {pricing(preview)}
           {reference(preview) ? (
-            <small>{panelSize(preview) ? panelNotice : guideNotice}</small>
+            <small>{panelSize(preview) ? panelNotice : pricingNote(preview)}</small>
           ) : (
             <small>
               {preview.stock ? stockText : sold} · {loc(preview.warranty)}{" "}
@@ -3144,7 +3193,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
           ),
     ],
     zoom: [
-      p?.name || "",
+      p && example(p) ? exampleLabel + " · " + p.name : p?.name || "",
       p && <img className="zoom" src={image(mainPhoto)} alt={p.name} />,
     ],
     guide: [
