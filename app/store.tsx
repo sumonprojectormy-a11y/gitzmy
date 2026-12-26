@@ -1,4 +1,5 @@
 "use client";
+import { photoKind, photoLabelForKind } from "@/lib/photo-label";
 import SearchInfo from "./search-info";
 import { batch, listUrl, tips, summary } from "@/lib/search";
 import {
@@ -306,14 +307,8 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
   const example = (v: Product) =>
     "examplePhoto" in v && v.examplePhoto === true;
   const exampleLabel = tr("Example photo", "Gambar contoh", "示例图片");
-  const photoKind = (v: Product) =>
-    "photoKind" in v && typeof v.photoKind === "string" ? v.photoKind : "";
-  function photoLabelFor(v: Product) {
-    switch (photoKind(v)) {
-      case "packaging": return tr("Packaging photo", "Foto bungkusan", "包装实拍");
-      default: return example(v) ? exampleLabel : "";
-    }
-  }
+  const photoLabelFor = (v: Product) =>
+    photoLabelForKind(v, tr) || (example(v) ? exampleLabel : "");
   const photoAlt = (v: Product) =>
     photoKind(v) ? photoLabelFor(v) + " · " + v.name : v.name;
   const photoInfo = (v: Product, detail = false) => {
@@ -1091,7 +1086,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                 </small>
               )}
               {freshQuote(v) && <small className="freshQuoteFlag">{freshLabel}</small>}
-              {photoLabelFor(v) && <small className="cardSpecs">{photoLabelFor(v)}</small>}
+              {photoLabelFor(v) && <small className={photoKind(v) ? "cardPhotoNote" : "cardSpecs"}>{photoLabelFor(v)}</small>}
               {illustration(v) && !needsPhoto(v) && (
                 <small className="cardSpecs">{tr("Illustration","Ilustrasi","示意图")} · {hints(v)}</small>
               )}
@@ -1155,7 +1150,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
       <img src={image(v.img)} alt="" />
       <span>
         {v.name}
-        <small>{shortPrice(v)}</small>
+        <small>{photoKind(v) && photoLabelFor(v) + " · "}{shortPrice(v)}</small>
       </span>
       <ChevronRight />
     </button>
@@ -1315,7 +1310,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                   <img src={image(v.img)} alt="" />
                   <span>
                     {v.name}
-                    <small>{shortPrice(v)}</small>
+                    <small>{photoKind(v) && photoLabelFor(v) + " · "}{shortPrice(v)}</small>
                   </span>
                 </button>
               ))}
@@ -2412,6 +2407,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
                   <button onClick={() => go(v)}>
                     <img src={image(v.img)} alt="" />
                     {sizing ? "DUVIX " + panelSize(v) + "″" : loc(v.name)}
+                    {photoKind(v) && <small>{photoLabelFor(v)}</small>}
                   </button>
                   {!sizing && (
                     <button
@@ -3084,6 +3080,7 @@ export default function Store({ all, path }: { all: Product[]; path: string }) {
               <div className="grow">
                 <b>{find(line.id).name}</b>
                 <small>{line.option}</small>
+                {photoKind(find(line.id)) && <small>{photoLabelFor(find(line.id))}</small>}
                 {counter(line.qty, (n) => updateQty(i, n), 999)}
               </div>
               <button aria-label="Remove" onClick={() => updateQty(i, 0)}>

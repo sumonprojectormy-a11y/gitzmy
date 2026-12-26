@@ -1,4 +1,5 @@
 "use client";
+import { photoLabelForKind } from "@/lib/photo-label";
 import { useState, useRef, type FormEvent } from "react";
 import {
   Search,
@@ -46,6 +47,10 @@ export default function QuoteRequest({
     [show, expand] = useState(false);
   const upload = useRef<HTMLInputElement>(null);
   const title = t("Request a quote", "Minta sebut harga", "索取报价");
+  const photoHint = (p: Product) => {
+    const label = photoLabelForKind(p, t);
+    return label && <small className="quotePhotoNote">{label}</small>;
+  };
   const byId = new Map(all.map((p) => [p.id, p]));
   const terms = query.trim().toLowerCase().split(/\s+/);
   const matches = all
@@ -350,7 +355,7 @@ export default function QuoteRequest({
                         onClick={() => add(p)}
                       >
                         <img src={image(p.img)} alt="" />
-                        {p.name}
+                        {photoLabelForKind(p, t) ? <span>{p.name}{photoHint(p)}</span> : p.name}
                         <Plus />
                       </button>
                     ))}
@@ -373,7 +378,7 @@ export default function QuoteRequest({
                   <div className="rqItem" key={l.id + i}>
                     <img src={image(p.img)} alt="" />
                     <div>
-                      {p.name}
+                      {p.name}{photoHint(p)}
                       {p.options.includes("|") ? (
                         <select
                           aria-label={p.name}

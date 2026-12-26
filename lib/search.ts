@@ -60,7 +60,9 @@ export function meta(path: string, p?: Product, category = -1, page = 1) {
   const clean = copy.replace(/\.\./g,".").replace(/\s+/g," ");
   const description = clean.length > 165 ? clean.slice(0,162).replace(/\s+\S*$/,"") + "…" : clean;
   const url = origin + path;
-  const photo = p && p.img && !illustration(p) && !p.img.startsWith("duvix-ifp-") && p.img !== "retail-package" ? origin + image(p.img) : undefined;
+  // A product-family or comparison photo would lose its label in social previews.
+  const sample = p && "photoKind" in p && p.photoKind !== "packaging";
+  const photo = p && !sample && p.img && !illustration(p) && !p.img.startsWith("duvix-ifp-") && p.img !== "retail-package" ? origin + image(p.img) : undefined;
   const images = [photo || origin + "/brands/gitz.webp"];
   return {title, description, robots:{index:true,follow:true,"max-image-preview":"large" as const}, alternates:{canonical:url},
     openGraph:{type:"website" as const,siteName:"GITZ.my",locale:"en_MY",url,title,description,images},

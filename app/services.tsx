@@ -1,4 +1,5 @@
 "use client";
+import { photoLabelForKind } from "@/lib/photo-label";
 import { useState, useEffect, useMemo } from "react";
 import {
   Sparkles,
@@ -321,6 +322,7 @@ function Buyer({ all, tr: t, route, quote, login, account }: Props) {
                     <a href={productUrl(p)} target="_blank" rel="noopener">
                       {p.name}
                     </a>
+                    {photoLabelForKind(p, t) && <small>{photoLabelForKind(p, t)}</small>}
                     <small>{p.specs.split("|").slice(0, 3).join(" · ")}</small>
                     {!business && index === 0 && (
                       <div className="gzWhy">

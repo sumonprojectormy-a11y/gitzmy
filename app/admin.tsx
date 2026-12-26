@@ -1,4 +1,5 @@
 "use client";
+import { photoLabelForKind } from "@/lib/photo-label";
 import QuoteInbox from "./quote-inbox";
 import { useState, useEffect } from "react";
 import {
@@ -250,6 +251,7 @@ export default function Admin({ initialTab = 0 }: { initialTab?: number }) {
               <span>
                 {x.name}
                 <small>
+                  {photoLabelForKind(x) && photoLabelForKind(x) + " · "}
                   {reference(x) ? "On request" : x.stock + " in stock"} ·{" "}
                   {x.price ? money(x.price) : "Awaiting price"}
                 </small>

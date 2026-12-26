@@ -1,4 +1,5 @@
 "use client";
+import { photoLabelForKind } from "@/lib/photo-label";
 
 import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import {
@@ -581,6 +582,7 @@ function PriceList({
                 <div>
                   <small>
                     {row.brand} · {row.id}
+                    {p && photoLabelForKind(p, tr) && " · " + photoLabelForKind(p, tr)}
                   </small>
                   {p ? (
                     <a href={productUrl(p)} target="_blank" rel="noreferrer">
